@@ -1,0 +1,3023 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!--FIREBASE-SDK-START-->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!--FIREBASE-SDK-END-->
+<style>
+  :root{
+    --shell:#26363E;
+    --shell-active:#0A6ED1;
+    --ink:#1D2D3B;
+    --ink-soft:#5B738A;
+    --paper:#F5F6F7;
+    --card:#FFFFFF;
+    --line:#D9DDE1;
+    --rust:#0A6ED1;
+    --gold:#E9730C;
+    --ok:#107E3E;
+    --danger:#BB0000;
+    --radius:4px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter','Segoe UI',Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:13.5px;}
+  .app{display:flex;min-height:100vh;}
+
+  /* ---- Sidebar ---- */
+  .sidebar{width:220px;background:var(--shell);color:#EEF1EF;flex-shrink:0;display:flex;flex-direction:column;padding:0;}
+  .brand{font-family:'Inter',Arial,sans-serif;font-weight:700;font-size:16px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.14);letter-spacing:0.2px;background:#1D2A31;}
+  .brand small{display:block;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:400;letter-spacing:1.5px;color:#7FB2E5;margin-top:3px;text-transform:uppercase;}
+  .nav{margin-top:8px;display:flex;flex-direction:column;}
+  .nav-btn{all:unset;cursor:pointer;padding:11px 20px;font-size:13px;color:#C9D2D8;border-left:3px solid transparent;transition:.12s;}
+  .nav-btn:hover{background:rgba(255,255,255,0.06);color:#fff;}
+  .nav-btn.active{background:rgba(255,255,255,0.08);color:#fff;border-left-color:var(--shell-active);font-weight:600;}
+
+  /* ---- Main ---- */
+  .main{flex:1;padding:20px 28px;max-width:1180px;}
+  h1{font-family:'Inter',Arial,sans-serif;font-weight:700;font-size:19px;margin:0 0 3px;color:var(--ink);}
+  .subtitle{color:var(--ink-soft);font-size:12.5px;margin-bottom:18px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(29,45,59,0.04);}
+  .card h2{font-family:'Inter',Arial,sans-serif;font-weight:700;font-size:13px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);border-bottom:1px solid var(--line);padding-bottom:10px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  label{display:block;font-size:11px;font-weight:600;color:var(--ink-soft);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+  input[type=text],input[type=number],input[type=email],input[type=date],select,textarea{
+    width:100%;padding:7px 9px;border:1px solid #B9C2CA;border-radius:2px;font-family:'Inter','Segoe UI',Arial,sans-serif;font-size:13px;background:#FFFFFF;color:var(--ink);
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--shell-active);outline-offset:-1px;border-color:var(--shell-active);}
+  textarea{resize:vertical;min-height:60px;}
+  input[type=color]{width:48px;height:32px;border:1px solid #B9C2CA;border-radius:2px;padding:2px;background:#fff;}
+  .field{margin-bottom:12px;}
+  .row{display:flex;gap:10px;align-items:center;}
+  .btn{all:unset;cursor:pointer;padding:8px 16px;border-radius:2px;font-size:12.5px;font-weight:600;text-align:center;transition:.12s;}
+  .btn-primary{background:var(--shell-active);color:#fff;}
+  .btn-primary:hover{background:#085CAF;}
+  .btn-accent{background:var(--gold);color:#fff;}
+  .btn-accent:hover{opacity:.9;}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid #B9C2CA;}
+  .btn-ghost:hover{border-color:var(--shell-active);color:var(--shell-active);}
+  .btn-sm{padding:5px 10px;font-size:12px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--ink-soft);background:#F2F4F5;border-bottom:1px solid #B9C2CA;border-top:1px solid #B9C2CA;padding:7px 8px;}
+  td{padding:7px 8px;border-bottom:1px solid #EBEDEF;vertical-align:middle;}
+  tbody tr:hover{background:#F5FAFF;}
+  tr:last-child td{border-bottom:1px solid #B9C2CA;}
+  .muted{color:var(--ink-soft);font-size:12px;}
+  .empty{padding:24px 10px;text-align:center;color:var(--ink-soft);font-size:13px;}
+  .tag{display:inline-block;background:#EAF2FD;color:#0A6ED1;font-size:11px;padding:2px 8px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-weight:600;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .icon-btn{all:unset;cursor:pointer;color:var(--shell-active);font-size:12.5px;padding:3px 6px;border-radius:2px;}
+  .icon-btn:hover{background:#EAF2FD;}
+  .split{display:flex;gap:24px;align-items:flex-start;}
+  .split > div{flex:1;}
+  .logo-preview{width:60px;height:60px;border-radius:2px;object-fit:contain;background:#F5F6F7;border:1px solid var(--line);}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--shell);color:#fff;padding:11px 18px;border-radius:2px;font-size:13px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:999;box-shadow:0 4px 14px rgba(0,0,0,0.2);}
+  .toast.show{opacity:1;transform:translateY(0);}
+
+  /* ---- Shell top bar (SAP-style) ---- */
+  .shellbar{height:44px;background:var(--shell);border-bottom:3px solid var(--shell-active);display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#EEF1EF;font-size:13px;}
+  .shellbar-left{display:flex;align-items:center;gap:10px;}
+  .shellbar-left .sq{width:8px;height:8px;background:var(--shell-active);}
+  .shellbar-right{display:flex;align-items:center;gap:14px;color:#B9C7D1;font-size:12px;}
+  .shellbar-avatar{width:26px;height:26px;border-radius:50%;background:var(--shell-active);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+
+  /* ---- Quote document / print ---- */
+  #printArea{display:none;}
+  .doc{background:#fff;padding:52px 56px;max-width:780px;margin:0 auto;position:relative;overflow:hidden;}
+  .doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--doc-primary,#1C2B3A);padding-bottom:22px;margin-bottom:26px;page-break-inside:avoid;break-inside:avoid;}
+  .doc table{page-break-inside:auto;}
+  .doc tr{page-break-inside:avoid;break-inside:avoid;}
+  .doc thead{display:table-header-group;}
+  .doc-totals, .doc-notes, .doc-parties{page-break-inside:avoid;break-inside:avoid;}
+  .doc-brand{display:flex;gap:14px;align-items:center;}
+  .doc-brand img{width:56px;height:56px;object-fit:contain;}
+  .doc-brand-name{font-family:'Fraunces',serif;font-weight:700;font-size:21px;color:var(--doc-primary,#1C2B3A);}
+  .doc-brand-meta{font-size:11.5px;color:#5A6672;line-height:1.5;margin-top:2px;}
+  .doc-title{text-align:right;}
+  .doc-title .label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--doc-accent,#B5442E);text-transform:uppercase;}
+  .doc-title .num{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--doc-primary,#1C2B3A);}
+  .doc-meta-row{display:flex;justify-content:space-between;font-size:12.5px;color:#5A6672;margin-top:6px;}
+  .doc-parties{display:flex;gap:30px;margin-bottom:26px;}
+  .doc-parties .p-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--doc-accent,#B5442E);text-transform:uppercase;margin-bottom:6px;}
+  .doc-parties .p-name{font-weight:600;font-size:14.5px;}
+  .doc-parties .p-line{font-size:12.5px;color:#5A6672;line-height:1.55;}
+  .doc table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+  .doc thead th{background:var(--doc-primary,#1C2B3A);color:#fff;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;padding:9px 10px;text-align:left;}
+  .doc thead th:last-child, .doc td:last-child{text-align:right;}
+  .doc tbody td{padding:10px;font-size:13px;border-bottom:1px solid #EBEBE8;}
+  .doc tbody tr:nth-child(even){background:#FAFAF8;}
+  .doc-totals{display:flex;justify-content:flex-end;}
+  .doc-totals table{width:280px;}
+  .doc-totals td{padding:6px 4px;font-size:13px;border:none;}
+  .doc-totals .grand td{font-weight:700;font-size:15.5px;border-top:2px solid var(--doc-primary,#1C2B3A);padding-top:10px;color:var(--doc-primary,#1C2B3A);}
+  .doc-notes{margin-top:26px;font-size:12px;color:#5A6672;line-height:1.6;border-top:1px solid #EBEBE8;padding-top:16px;}
+  .doc-notes .p-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--doc-accent,#B5442E);text-transform:uppercase;margin-bottom:5px;}
+  .stamp{position:absolute;top:120px;right:-38px;width:180px;height:180px;border:2px dashed var(--doc-accent,#B5442E);border-radius:50%;display:flex;align-items:center;justify-content:center;transform:rotate(18deg);opacity:.16;}
+  .stamp-inner{text-align:center;font-family:'JetBrains Mono',monospace;color:var(--doc-accent,#B5442E);}
+  .stamp-inner .big{font-size:15px;font-weight:700;letter-spacing:1px;}
+  .stamp-inner .small{font-size:8px;letter-spacing:2px;margin-top:3px;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:block;position:absolute;top:0;left:0;width:100%;}
+    .doc{box-shadow:none;padding:0 30px;}
+  }
+
+
+  /* ---- Login / nube ---- */
+  .auth-overlay{position:fixed;inset:0;z-index:1000;background:var(--shell);display:flex;align-items:center;justify-content:center;}
+  .auth-box{background:#fff;width:min(380px,92vw);border-radius:6px;padding:28px 28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.45);}
+  .auth-brand{font-weight:700;font-size:18px;color:var(--ink);margin-bottom:2px;}
+  .auth-box h2{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin:0 0 16px;border-bottom:1px solid var(--line);padding-bottom:10px;}
+  .auth-box input{margin-bottom:12px;}
+  .auth-error{color:var(--danger);font-size:12.5px;min-height:18px;margin-bottom:10px;}
+  .auth-box a{font-size:12.5px;color:var(--shell-active);display:inline-block;margin-top:12px;}
+  .auth-spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--shell-active);border-radius:50%;animation:authspin .8s linear infinite;margin:6px auto 14px;}
+  @keyframes authspin{to{transform:rotate(360deg);}}
+  .cloud-status{font-size:12px;}
+  .cloud-ok{color:#7fd6a0;} .cloud-warn{color:#ffd27a;} .cloud-err{color:#ff9d9d;}
+  .cloud-user{font-size:12px;color:#B9C7D1;}
+  .shell-btn{all:unset;cursor:pointer;padding:3px 9px;border:1px solid rgba(255,255,255,.3);border-radius:2px;font-size:11.5px;color:#EEF1EF;}
+  .shell-btn:hover{background:rgba(255,255,255,.12);}
+
+  /* ---- On-screen document preview modal ---- */
+  .doc-preview-modal{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;}
+  .doc-preview-backdrop{position:absolute;inset:0;background:rgba(20,28,36,0.55);}
+  .doc-preview-panel{position:relative;background:#EDEFF0;width:min(920px,94vw);height:min(880px,92vh);border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,0.35);display:flex;flex-direction:column;overflow:hidden;}
+  .doc-preview-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--shell);color:#fff;font-size:13px;font-weight:600;flex-shrink:0;}
+  .doc-preview-scroll{flex:1;overflow:auto;padding:28px;}
+  .doc-preview-scroll .doc{margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,0.12);}
+
+  /* ---- Template style variants ---- */
+  .doc--moderno{border-left:6px solid var(--doc-accent,#B5442E);padding-left:46px;}
+  .doc--moderno .stamp{display:none;}
+  .doc--moderno .doc-brand-name{font-family:'Inter',Arial,sans-serif;}
+  .doc--moderno thead th{background:transparent;color:var(--doc-primary,#1C2B3A);border-bottom:2px solid var(--doc-primary,#1C2B3A);}
+  .doc--moderno tbody tr:nth-child(even){background:transparent;}
+  .doc--moderno .doc-totals .grand td{border-top:2px solid var(--doc-accent,#B5442E);color:var(--doc-accent,#B5442E);}
+
+  .doc--compacto{font-size:11.5px;}
+  .doc--compacto .stamp{display:none;}
+  .doc--compacto .doc-head{background:var(--doc-primary,#1C2B3A);color:#fff;padding:16px 20px;margin:-52px -56px 20px;border-bottom:none;}
+  .doc--compacto .doc-brand-name{color:#fff;font-family:'Inter',Arial,sans-serif;}
+  .doc--compacto .doc-brand-meta{color:#D8DEE4;}
+  .doc--compacto .doc-title .label{color:#fff;opacity:.85;}
+  .doc--compacto .doc-title .num{color:#fff;font-family:'Inter',Arial,sans-serif;}
+  .doc--compacto .doc-meta-row{color:#D8DEE4;}
+  .doc--compacto table, .doc--compacto th, .doc--compacto td{border:1px solid #C9C9C4;}
+  .doc--compacto thead th{background:#EEEEEA;color:#333;}
+  .doc--compacto tbody tr:nth-child(even){background:#FAFAF8;}
+  .doc--compacto .doc-totals .grand td{border-top:2px solid var(--doc-primary,#1C2B3A);}
+
+  /* ---- Oficial: bordered-box document style ---- */
+  .doc--oficial{font-size:12px;}
+  .doc--oficial .stamp{display:none;}
+  .doc--oficial .doc-head{display:flex;gap:0;align-items:stretch;border:1.5px solid var(--doc-primary,#1C2B3A);padding:0;margin-bottom:14px;}
+  .doc--oficial .doc-brand{flex:1;padding:14px 16px;border-right:1.5px solid var(--doc-primary,#1C2B3A);}
+  .doc--oficial .doc-brand-name{font-family:'Inter',Arial,sans-serif;font-size:16px;}
+  .doc--oficial .doc-title{flex:0 0 220px;padding:14px 16px;text-align:center;background:#F7F8F9;}
+  .doc--oficial .doc-title .label{font-family:'Inter',Arial,sans-serif;letter-spacing:1px;}
+  .doc--oficial .doc-title .num{font-family:'Inter',Arial,sans-serif;font-size:18px;}
+  .doc--oficial .doc-meta-row{justify-content:center;color:#3C4E60;}
+  .doc--oficial .doc-parties{border:1.5px solid var(--doc-primary,#1C2B3A);border-top:none;padding:10px 16px;margin-bottom:0;display:block;}
+  .doc--oficial .doc-parties .p-label{background:var(--doc-primary,#1C2B3A);color:#fff;display:inline-block;padding:2px 8px;font-size:10px;margin:-10px 0 8px -16px;}
+  .doc--oficial table{border:1.5px solid var(--doc-primary,#1C2B3A);border-top:none;}
+  .doc--oficial thead th{background:var(--doc-primary,#1C2B3A);color:#fff;border-color:var(--doc-primary,#1C2B3A);}
+  .doc--oficial td,.doc--oficial th{border:1px solid #D8DDE1;}
+  .doc--oficial .doc-totals{display:block;border:1.5px solid var(--doc-primary,#1C2B3A);border-top:none;padding:8px 16px;}
+  .doc--oficial .doc-totals table{width:100%;margin:0;}
+  .doc--oficial .doc-totals td{border:none;}
+  .doc--oficial .doc-notes{border:1.5px solid var(--doc-primary,#1C2B3A);border-top:none;padding:10px 16px;margin-top:0;}
+  .doc--oficial .doc-notes .p-label{background:var(--doc-primary,#1C2B3A);color:#fff;display:inline-block;padding:2px 8px;font-size:10px;margin:-10px 0 8px -16px;}
+  .line-item-row td{padding:6px 6px;}
+  .line-item-row input, .line-item-row select{padding:6px 8px;font-size:13px;}
+  .totals-box{display:flex;justify-content:flex-end;margin-top:14px;}
+  .totals-box table{width:280px;}
+  .totals-box td{padding:5px 4px;font-size:13.5px;}
+  .totals-box .grand td{font-weight:700;font-size:16px;border-top:2px solid var(--ink);padding-top:9px;}
+</style>
+</head>
+<body>
+
+<div id="auth-overlay" class="auth-overlay">
+  <div class="auth-box">
+    <div class="auth-brand">Cotizador</div>
+    <div id="auth-login-view" style="display:none;">
+      <h2>Iniciar sesión</h2>
+      <label>Correo</label>
+      <input id="auth-email" type="email" autocomplete="username" placeholder="tu@correo.com">
+      <label>Contraseña</label>
+      <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••••••">
+      <div id="auth-error" class="auth-error"></div>
+      <button class="btn btn-primary" id="auth-submit" type="button" style="width:100%;">Entrar</button>
+      <a href="#" id="auth-reset">¿Olvidaste tu contraseña?</a>
+    </div>
+    <div id="auth-sync-view" style="text-align:center;padding-top:14px;">
+      <div class="auth-spinner"></div>
+      <p id="auth-sync-msg" class="muted" style="margin:0;">Cargando…</p>
+    </div>
+  </div>
+</div>
+<div class="shellbar">
+  <div class="shellbar-left"><span class="sq"></span> COTIZADOR — Panel de gestión</div>
+  <div class="shellbar-right">
+    <span id="cloud-status" class="cloud-status"></span>
+    <button class="shell-btn" id="cloud-sync-btn" type="button" title="Sincronizar ahora" style="display:none;">↻ Sincronizar</button>
+    <span id="cloud-user" class="cloud-user"></span>
+    <button class="shell-btn" id="cloud-logout" type="button" style="display:none;">Cerrar sesión</button>
+    <span id="shell-clock"></span>
+    <span class="shellbar-avatar" id="shell-avatar">MI</span>
+  </div>
+</div>
+<div class="app" id="app">
+  <div class="sidebar">
+    <div class="brand">Cotizador<small>base + plantilla</small></div>
+    <div class="nav" id="nav"></div>
+  </div>
+  <div class="main" id="main"></div>
+</div>
+
+<div id="printArea"></div>
+<div id="doc-preview-modal" class="doc-preview-modal" style="display:none;">
+  <div class="doc-preview-backdrop"></div>
+  <div class="doc-preview-panel">
+    <div class="doc-preview-toolbar">
+      <span id="doc-preview-title">Vista previa</span>
+      <div class="row" style="gap:8px;">
+        <button class="btn btn-ghost btn-sm" id="doc-preview-print" type="button">Imprimir</button>
+        <button class="btn btn-ghost btn-sm" id="doc-preview-pdf" type="button">Descargar PDF</button>
+        <button class="btn btn-ghost btn-sm" id="doc-preview-close" type="button">Cerrar ✕</button>
+      </div>
+    </div>
+    <div class="doc-preview-scroll" id="doc-preview-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- STATE & PERSISTENCE ---------------- */
+let state = { clients: [], suppliers: [], products: [], quotes: [], invoices: [], purchaseOrders: [], settings: null, tab: 'clients', loaded:false };
+
+const DEFAULT_SETTINGS = {
+  businessName: "Mi Empresa",
+  taxId: "",
+  address: "",
+  phone: "",
+  email: "",
+  logo: "",
+  primaryColor: "#1C2B3A",
+  accentColor: "#B5442E",
+  footerText: "Gracias por su preferencia.",
+  terms: "Cotización válida por el periodo indicado. Precios sujetos a cambio sin previo aviso.",
+  quotePrefix: "COT",
+  nextNumber: 1,
+  defaultCurrency: "PEN",
+  defaultTaxPct: 18,
+  lookupToken: "",
+  bankAccounts: [],
+  priceDisplayMode: "both",
+  templateStyle: "clasico",
+  poPrefix: "OC",
+  poNextNumber: 1,
+  kardexPrefix: "KX",
+  kardexNextNumber: 1
+};
+
+/* ---------------- STORAGE LAYER (works both inside Claude.ai and as a standalone local file) ---------------- */
+const hasClaudeStorage = (typeof window !== 'undefined') && !!window.storage && typeof window.storage.get === 'function';
+const LOCAL_PREFIX = 'cotizador:';
+
+async function storageGet(key){
+  if(hasClaudeStorage){
+    try{ const r = await window.storage.get(key); return r ? r.value : null; }catch(e){ return null; }
+  }
+  try{ return localStorage.getItem(LOCAL_PREFIX+key); }catch(e){ return null; }
+}
+async function storageSet(key, value){
+  let ok = false;
+  if(hasClaudeStorage){
+    try{ await window.storage.set(key, value); ok = true; }catch(e){ ok = false; }
+  } else {
+    try{ localStorage.setItem(LOCAL_PREFIX+key, value); ok = true; }catch(e){ ok = false; }
+  }
+  // Si hay sesión en la nube, también se sube (sin bloquear: el guardado local ya quedó hecho)
+  if(ok && typeof cloudPush === 'function') cloudPush(key, value);
+  return ok;
+}
+
+async function loadState(){
+  try{
+    const c = await storageGet('clients'); state.clients = c ? JSON.parse(c) : [];
+  }catch(e){ state.clients = []; }
+  try{
+    const sup = await storageGet('suppliers'); state.suppliers = sup ? JSON.parse(sup) : [];
+  }catch(e){ state.suppliers = []; }
+  try{
+    const p = await storageGet('products'); state.products = p ? JSON.parse(p) : [];
+  }catch(e){ state.products = []; }
+  try{
+    const q = await storageGet('quotes'); state.quotes = q ? JSON.parse(q) : [];
+  }catch(e){ state.quotes = []; }
+  try{
+    const inv = await storageGet('invoices'); state.invoices = inv ? JSON.parse(inv) : [];
+  }catch(e){ state.invoices = []; }
+  try{
+    const po = await storageGet('purchaseOrders'); state.purchaseOrders = po ? JSON.parse(po) : [];
+  }catch(e){ state.purchaseOrders = []; }
+  try{
+    const s = await storageGet('settings'); state.settings = s ? {...DEFAULT_SETTINGS, ...JSON.parse(s)} : {...DEFAULT_SETTINGS};
+  }catch(e){ state.settings = {...DEFAULT_SETTINGS}; }
+  state.loaded = true;
+  render();
+  initCloud();
+}
+
+async function saveClients(){ const ok = await storageSet('clients', JSON.stringify(state.clients)); if(!ok) toast('Error guardando clientes'); }
+async function saveSuppliers(){ const ok = await storageSet('suppliers', JSON.stringify(state.suppliers)); if(!ok) toast('Error guardando proveedores'); }
+async function saveProducts(){ const ok = await storageSet('products', JSON.stringify(state.products)); if(!ok) toast('Error guardando productos'); }
+async function saveQuotes(){ const ok = await storageSet('quotes', JSON.stringify(state.quotes)); if(!ok) toast('Error guardando cotizaciones'); }
+async function saveInvoices(){ const ok = await storageSet('invoices', JSON.stringify(state.invoices)); if(!ok) toast('Error guardando facturas'); }
+async function savePurchaseOrders(){ const ok = await storageSet('purchaseOrders', JSON.stringify(state.purchaseOrders)); if(!ok) toast('Error guardando órdenes de compra'); }
+async function saveSettings(){ const ok = await storageSet('settings', JSON.stringify(state.settings)); if(!ok) toast('Error guardando plantilla'); }
+
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function fmtMoney(n, currency){
+  const num = isNaN(n) ? 0 : n;
+  return (currency || '') + ' ' + num.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* ---------------- NAV / RENDER SHELL ---------------- */
+const TABS = [
+  {id:'clients', label:'Clientes'},
+  {id:'suppliers', label:'Proveedores'},
+  {id:'findsuppliers', label:'Buscar proveedores'},
+  {id:'products', label:'Productos'},
+  {id:'newquote', label:'Nueva cotización'},
+  {id:'history', label:'Historial'},
+  {id:'purchaseorders', label:'Órdenes de compra'},
+  {id:'invoices', label:'Comprobantes SUNAT (XML)'},
+  {id:'template', label:'Personalizar plantilla'},
+];
+
+function render(){
+  updateShellBar();
+  const nav = document.getElementById('nav');
+  nav.innerHTML = TABS.map(t=>`<button class="nav-btn ${state.tab===t.id?'active':''}" data-tab="${t.id}">${t.label}</button>`).join('');
+  nav.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click', ()=>{
+    // Navigating between tabs no longer discards an in-progress cotización/orden de compra draft —
+    // that only happens on explicit "Guardar" or "Cancelar edición", so you can safely pop over to
+    // Productos/Clientes to fix something and come right back without losing your work.
+    state.tab=b.dataset.tab; render();
+  }));
+
+  const main = document.getElementById('main');
+  if(!state.loaded){ main.innerHTML = '<div class="empty">Cargando…</div>'; return; }
+
+  if(state.tab==='clients') renderClients(main);
+  else if(state.tab==='suppliers') renderSuppliers(main);
+  else if(state.tab==='findsuppliers') renderFindSuppliers(main);
+  else if(state.tab==='products') renderProducts(main);
+  else if(state.tab==='newquote') renderNewQuote(main);
+  else if(state.tab==='history') renderHistory(main);
+  else if(state.tab==='purchaseorders') renderPurchaseOrders(main);
+  else if(state.tab==='invoices') renderInvoices(main);
+  else if(state.tab==='template') renderTemplate(main);
+}
+
+/* ---------------- RUC/DNI AUTO-LOOKUP (best effort, requires free token from decolecta.com) ---------------- */
+async function lookupDocument(docNumber){
+  const num = (docNumber||'').trim();
+  const token = (state.settings.lookupToken||'').trim();
+  if(!num){ toast('Escribe un RUC o DNI primero'); return null; }
+  if(!token){ toast('Configura tu token de consulta en "Personalizar plantilla" para usar el autocompletado'); return null; }
+  const isRuc = num.length === 11;
+  const isDni = num.length === 8;
+  if(!isRuc && !isDni){ toast('El RUC debe tener 11 dígitos y el DNI 8'); return null; }
+  const url = isRuc
+    ? `https://api.decolecta.com/v1/sunat/ruc?numero=${encodeURIComponent(num)}`
+    : `https://api.decolecta.com/v1/reniec/dni?numero=${encodeURIComponent(num)}`;
+  try{
+    toast('Consultando ' + (isRuc?'RUC':'DNI') + '…');
+    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+    if(!res.ok){ toast('No se encontró información para ese número (o el token no es válido)'); return null; }
+    const data = await res.json();
+    if(isRuc){
+      const name = data.razon_social || data.nombre_o_razon_social || data.razonSocial || '';
+      const address = data.direccion || data.domicilio_fiscal || '';
+      if(!name){ toast('La respuesta no trajo razón social; revisa el número'); return null; }
+      toast('Datos encontrados');
+      return { name, address };
+    } else {
+      const name = data.nombre_completo || data.full_name
+        || [data.nombres, data.apellido_paterno, data.apellido_materno].filter(Boolean).join(' ')
+        || [data.first_name, data.first_last_name, data.second_last_name].filter(Boolean).join(' ');
+      if(!name){ toast('La respuesta no trajo nombre; revisa el número'); return null; }
+      toast('Datos encontrados');
+      return { name, address: '' };
+    }
+  }catch(e){
+    toast('Bloqueado por el navegador (CORS). Usa el botón "Buscar en línea" para consultarlo manualmente.');
+    return null;
+  }
+}
+
+function openManualLookup(docNumber){
+  const num = (docNumber||'').trim();
+  const isRuc = num.length === 11;
+  const url = isRuc
+    ? 'https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/FrameCriterioBusquedaWeb.jsp'
+    : 'https://apis.net.pe/consultar-dni-ruc.html';
+  window.open(url, '_blank', 'noopener');
+}
+
+/* ---------------- SUNAT XML IMPORTER (reads an already-issued, SUNAT-valid invoice XML; no signing/sending involved) ---------------- */
+function firstChildTag(parent, tag){
+  if(!parent) return null;
+  const local = tag.includes(':') ? tag.split(':')[1] : tag;
+  // Namespace-agnostic: some systems use different prefixes (ns2:, n1:, etc.) for the same UBL fields.
+  let arr;
+  try{
+    arr = parent.getElementsByTagNameNS('*', local);
+  }catch(e){
+    arr = null;
+  }
+  if(!arr || !arr.length){
+    // Fallback for environments where getElementsByTagNameNS('*', ...) isn't supported as expected
+    arr = Array.prototype.filter.call(parent.getElementsByTagName('*'), el => (el.localName || el.tagName.split(':').pop()) === local);
+  }
+  return arr.length ? arr[0] : null;
+}
+function textOf(parent, tag){
+  const el = firstChildTag(parent, tag);
+  return el ? el.textContent.trim() : '';
+}
+function numOf(parent, tag){
+  const t = textOf(parent, tag);
+  const n = parseFloat(t);
+  return isNaN(n) ? 0 : n;
+}
+
+function allByLocalName(doc, tag){
+  const local = tag.includes(':') ? tag.split(':')[1] : tag;
+  let arr;
+  try{
+    arr = doc.getElementsByTagNameNS('*', local);
+  }catch(e){
+    arr = null;
+  }
+  if(!arr || !arr.length){
+    arr = Array.prototype.filter.call(doc.getElementsByTagName('*'), el => (el.localName || el.tagName.split(':').pop()) === local);
+  }
+  return Array.from(arr);
+}
+
+async function readXmlFileAsText(file){
+  const buffer = await file.arrayBuffer();
+  // Peek at the first bytes as ASCII to read the <?xml ... encoding="..."?> declaration
+  // without corrupting anything (ASCII-range bytes decode identically in every relevant charset).
+  const peek = new TextDecoder('ascii').decode(buffer.slice(0, 200));
+  const match = peek.match(/encoding=["']([\w-]+)["']/i);
+  let encoding = match ? match[1].toLowerCase() : 'utf-8';
+  try{
+    return new TextDecoder(encoding).decode(buffer);
+  }catch(e){
+    // Unknown/unsupported label: fall back to the SUNAT-typical encoding, then plain UTF-8.
+    try{ return new TextDecoder('iso-8859-1').decode(buffer); }
+    catch(e2){ return new TextDecoder('utf-8').decode(buffer); }
+  }
+}
+
+function parseSunatXML(xmlText){
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, 'application/xml');
+  if(doc.getElementsByTagName('parsererror').length){
+    throw new Error('El archivo no es un XML válido.');
+  }
+  const root = doc.documentElement;
+  const rootName = root ? (root.localName || root.nodeName.split(':').pop()) : '';
+
+  if(rootName === 'Invoice') return parseInvoiceLikeXML(doc, 'invoice');
+  if(rootName === 'CreditNote') return parseInvoiceLikeXML(doc, 'creditnote');
+  if(rootName === 'DebitNote') return parseInvoiceLikeXML(doc, 'debitnote');
+  if(rootName === 'DespatchAdvice') return parseGuiaXML(doc);
+
+  throw new Error('No reconozco este tipo de comprobante. Debe ser un XML (UBL 2.1) de Factura, Boleta, Nota de Crédito, Nota de Débito o Guía de Remisión emitido por SUNAT.');
+}
+
+function parsePartyBlock(partyWrapper){
+  const party = firstChildTag(partyWrapper, 'cac:Party');
+  const partyId = firstChildTag(party, 'cac:PartyIdentification');
+  const doc = textOf(partyId, 'cbc:ID');
+  const legal = firstChildTag(party, 'cac:PartyLegalEntity');
+  let name = textOf(legal, 'cbc:RegistrationName');
+  if(!name){
+    // Fallback: some issuers only populate the short PartyName instead of the legal entity name
+    const partyName = firstChildTag(party, 'cac:PartyName');
+    name = textOf(partyName, 'cbc:Name');
+  }
+  let addr = firstChildTag(party, 'cac:PostalAddress') || firstChildTag(legal, 'cac:RegistrationAddress');
+  let address = textOf(addr, 'cbc:StreetName');
+  if(!address && addr){
+    // Many issuers put the full free-text address here instead of structured StreetName
+    address = textOf(addr, 'cbc:Line');
+  }
+  if(!address && addr){
+    // Last resort: build from district/city/department
+    const parts = [textOf(addr,'cbc:District'), textOf(addr,'cbc:CitySubdivisionName'), textOf(addr,'cbc:CityName'), textOf(addr,'cbc:CountrySubentity')].filter(Boolean);
+    address = parts.join(', ');
+  }
+  return { doc, name, address };
+}
+
+function parseInvoiceLikeXML(doc, kind){
+  const invoiceId = textOf(doc, 'cbc:ID');
+  if(!invoiceId) throw new Error('No se reconoce la estructura. ¿Es un XML válido de SUNAT?');
+
+  const issueDateRaw = textOf(doc, 'cbc:IssueDate');
+  const currency = textOf(doc, 'cbc:DocumentCurrencyCode') || 'PEN';
+
+  const supplier = parsePartyBlock(firstChildTag(doc, 'cac:AccountingSupplierParty'));
+  const customer = parsePartyBlock(firstChildTag(doc, 'cac:AccountingCustomerParty'));
+
+  const lineTag = kind === 'creditnote' ? 'cac:CreditNoteLine' : kind === 'debitnote' ? 'cac:DebitNoteLine' : 'cac:InvoiceLine';
+  const qtyTag = kind === 'creditnote' ? 'cbc:CreditedQuantity' : kind === 'debitnote' ? 'cbc:DebitedQuantity' : 'cbc:InvoicedQuantity';
+
+  const lineNodes = allByLocalName(doc, lineTag);
+  const items = lineNodes.map(line=>{
+    const qty = numOf(line, qtyTag);
+    const item = firstChildTag(line, 'cac:Item');
+    const desc = textOf(item, 'cbc:Description') || 'Ítem';
+    const priceNode = firstChildTag(line, 'cac:Price');
+    let unitPrice = numOf(priceNode, 'cbc:PriceAmount');
+    const lineExt = numOf(line, 'cbc:LineExtensionAmount');
+    if(!unitPrice && qty) unitPrice = lineExt / qty;
+    const code = textOf(firstChildTag(item, 'cac:SellersItemIdentification'), 'cbc:ID');
+    const qtyEl = firstChildTag(line, qtyTag);
+    const unit = qtyEl ? (qtyEl.getAttribute('unitCode') || '') : '';
+    let brand = '', model = '';
+    allByLocalName(item, 'cac:AdditionalItemProperty').forEach(prop=>{
+      const propName = (textOf(prop, 'cbc:Name') || '').toLowerCase();
+      const propValue = textOf(prop, 'cbc:Value');
+      if(propName.includes('marca')) brand = propValue;
+      else if(propName.includes('modelo')) model = propValue;
+    });
+    return { id: uid(), desc, qty: qty || 1, price: unitPrice || 0, disc: 0, code, unit, brand, model };
+  });
+
+  const legalTotal = firstChildTag(doc, 'cac:LegalMonetaryTotal');
+  const subtotal = numOf(legalTotal, 'cbc:LineExtensionAmount') || items.reduce((a,it)=>a+it.qty*it.price,0);
+  const totalPayable = numOf(legalTotal, 'cbc:PayableAmount') || subtotal;
+
+  const taxTotalNode = firstChildTag(doc, 'cac:TaxTotal');
+  const igv = numOf(taxTotalNode, 'cbc:TaxAmount') || (totalPayable - subtotal);
+  const taxPct = subtotal > 0 ? Math.round((igv/subtotal)*1000)/10 : 18;
+
+  let isoDate = new Date().toISOString();
+  if(issueDateRaw){
+    const d = new Date(issueDateRaw);
+    if(!isNaN(d.getTime())) isoDate = d.toISOString();
+  }
+
+  let motivo = '', refDoc = '';
+  if(kind !== 'invoice'){
+    const discrepancy = firstChildTag(doc, 'cac:DiscrepancyResponse');
+    motivo = textOf(discrepancy, 'cbc:Description');
+    const billingRef = firstChildTag(doc, 'cac:BillingReference');
+    const invDocRef = firstChildTag(billingRef, 'cac:InvoiceDocumentReference');
+    refDoc = textOf(invDocRef, 'cbc:ID');
+  }
+
+  // Forma de pago: SUNAT usa cac:PaymentTerms con PaymentMeansID "Contado"/"Credito" y, si es crédito, cuotas con fecha de vencimiento
+  let paymentType = 'contado';
+  let dueDate = '';
+  const installments = [];
+  const paymentTermsNodes = allByLocalName(doc, 'cac:PaymentTerms');
+  paymentTermsNodes.forEach(pt=>{
+    const meansId = textOf(pt, 'cbc:PaymentMeansID') || '';
+    const meansIdLower = meansId.toLowerCase();
+    if(meansIdLower.includes('credito')) paymentType = 'credito';
+    const due = textOf(pt, 'cbc:PaymentDueDate');
+    if(due && !dueDate) dueDate = due;
+    if(/^cuota/i.test(meansId)){
+      installments.push({ label: meansId, amount: numOf(pt, 'cbc:Amount'), dueDate: due });
+    }
+  });
+
+  // Orden de compra y guías de remisión anexadas
+  const orderRef = textOf(firstChildTag(doc, 'cac:OrderReference'), 'cbc:ID');
+  const attachedGuides = allByLocalName(doc, 'cac:DespatchDocumentReference').map(ref => textOf(ref, 'cbc:ID')).filter(Boolean);
+
+  // Notas: SUNAT exige un cbc:Note con el monto en letras ("SON: ..."); otras notas libres son información adicional
+  let amountInWords = '';
+  const observations = [];
+  allByLocalName(doc, 'cbc:Note').forEach(noteEl=>{
+    const text = (noteEl.textContent || '').trim();
+    if(!text) return;
+    if(/^son\s*:/i.test(text)) amountInWords = text.replace(/^son\s*:\s*/i, '');
+    else observations.push(text);
+  });
+
+  const docType = kind === 'creditnote' ? 'notacredito'
+    : kind === 'debitnote' ? 'notadebito'
+    : (/^F/i.test(invoiceId) ? 'factura' : (/^B/i.test(invoiceId) ? 'boleta' : 'factura'));
+
+  return {
+    id: uid(), docType, number: invoiceId, date: isoDate,
+    paymentType, paymentStatus: (paymentType==='credito' ? 'pendiente' : 'pagado'), dueDate, installments,
+    orderRef, attachedGuides, amountInWords, observations,
+    client: { name: customer.name || 'Cliente', doc: customer.doc, address: customer.address, email:'', phone:'' },
+    currency, items, globalDisc: 0, taxPct, subtotal, tax: igv, total: totalPayable,
+    notes: '', motivo, refDoc,
+    supplierRuc: supplier.doc, supplierName: supplier.name,
+    sourceFile: true,
+  };
+}
+
+function parseGuiaXML(doc){
+  const guiaId = textOf(doc, 'cbc:ID');
+  if(!guiaId) throw new Error('No se reconoce la estructura de la guía. ¿Es un XML válido de SUNAT?');
+  const issueDateRaw = textOf(doc, 'cbc:IssueDate');
+
+  const supplier = parsePartyBlock(firstChildTag(doc, 'cac:DespatchSupplierParty'));
+  const customer = parsePartyBlock(firstChildTag(doc, 'cac:DeliveryCustomerParty'));
+
+  const shipment = firstChildTag(doc, 'cac:Shipment');
+  const delivery = firstChildTag(shipment, 'cac:Delivery');
+  const deliveryAddr = firstChildTag(delivery, 'cac:DeliveryAddress');
+  const originAddr = firstChildTag(shipment, 'cac:OriginAddress');
+  const destination = textOf(deliveryAddr, 'cbc:StreetName');
+  const origin = textOf(originAddr, 'cbc:StreetName');
+  const motivo = textOf(shipment, 'cbc:HandlingCode') || textOf(shipment, 'cbc:Information');
+  const transportDateRaw = textOf(delivery, 'cbc:ActualDeliveryDate');
+  const carrierParty = firstChildTag(shipment, 'cac:CarrierParty');
+  const carrierLegal = firstChildTag(carrierParty, 'cac:PartyLegalEntity');
+  const carrier = textOf(carrierLegal, 'cbc:RegistrationName');
+  const transportUnit = firstChildTag(shipment, 'cac:TransportHandlingUnit');
+  const transportEquip = firstChildTag(transportUnit, 'cac:TransportEquipment');
+  const plate = textOf(transportEquip, 'cbc:ID');
+
+  const lineNodes = allByLocalName(doc, 'cac:DespatchLine');
+  const items = lineNodes.map(line=>{
+    const qtyEl = firstChildTag(line, 'cbc:DeliveredQuantity');
+    const qty = qtyEl ? parseFloat(qtyEl.textContent) : 1;
+    const unit = qtyEl ? (qtyEl.getAttribute('unitCode') || 'UND') : 'UND';
+    const item = firstChildTag(line, 'cac:Item');
+    const desc = textOf(item, 'cbc:Description') || 'Ítem';
+    return { id: uid(), desc, qty: isNaN(qty)?1:qty, unit, price: 0, disc: 0 };
+  });
+
+  let isoDate = new Date().toISOString();
+  if(issueDateRaw){ const d = new Date(issueDateRaw); if(!isNaN(d.getTime())) isoDate = d.toISOString(); }
+  let transportDate = '';
+  if(transportDateRaw){ const d = new Date(transportDateRaw); if(!isNaN(d.getTime())) transportDate = d.toLocaleDateString('es-PE'); }
+
+  return {
+    id: uid(), docType: 'guia', number: guiaId, date: isoDate,
+    client: { name: customer.name || 'Destinatario', doc: customer.doc, address: customer.address, email:'', phone:'' },
+    currency: 'PEN', items, globalDisc:0, taxPct:0, subtotal:0, tax:0, total:0,
+    notes: '', motivo, origin, destination, transportDate, carrier, plate,
+    supplierRuc: supplier.doc, supplierName: supplier.name,
+    sourceFile: true, isGuia: true,
+  };
+}
+
+/* ---------------- INVOICES TAB ---------------- */
+let invFilterClient = '';
+let invFilterType = 'todos';
+let invFilterStatus = 'todos';
+
+const DOC_TYPE_LABELS = {boleta:'Boleta',factura:'Factura',notacredito:'N. Crédito',notadebito:'N. Débito',guia:'Guía'};
+
+function matchesInvoiceFilters(inv){
+  if(invFilterClient){
+    const needle = invFilterClient.toLowerCase();
+    if(!(inv.client.name||'').toLowerCase().includes(needle)) return false;
+  }
+  if(invFilterType !== 'todos' && inv.docType !== invFilterType) return false;
+  if(invFilterStatus !== 'todos' && (inv.paymentStatus||'pagado') !== invFilterStatus) return false;
+  return true;
+}
+
+function renderInvoices(main){
+  main.innerHTML = `
+    <h1>Comprobantes SUNAT (XML)</h1>
+    <div class="subtitle">Sube el XML que ya emitiste y aceptó SUNAT (Factura, Boleta, Nota de Crédito, Nota de Débito o Guía de Remisión). Solo lo leemos y lo mostramos con tu diseño — no se firma ni se envía nada.</div>
+    <div class="card">
+      <h2>Subir XML</h2>
+      <div class="row" style="gap:10px;">
+        <input type="file" id="inv-file" accept=".xml,text/xml,application/xml" style="flex:1;">
+        <button class="btn btn-primary" id="inv-parse">Convertir</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0;">Acepta el XML original (UBL 2.1) que descargaste de SUNAT o de tu PSE, con la estructura estándar de Factura/Boleta electrónica peruana.</p>
+    </div>
+    <div class="card">
+      <h2>Comprobantes convertidos (${state.invoices.length})</h2>
+      <div class="grid3" style="margin-bottom:14px;">
+        <div class="field"><label>Buscar por cliente</label><input id="inv-filter-client" type="text" placeholder="Nombre del cliente…" value="${escAttr(invFilterClient)}"></div>
+        <div class="field"><label>Tipo de documento</label>
+          <select id="inv-filter-type">
+            <option value="todos">Todos</option>
+            <option value="factura" ${invFilterType==='factura'?'selected':''}>Factura</option>
+            <option value="boleta" ${invFilterType==='boleta'?'selected':''}>Boleta</option>
+            <option value="notacredito" ${invFilterType==='notacredito'?'selected':''}>Nota de Crédito</option>
+            <option value="notadebito" ${invFilterType==='notadebito'?'selected':''}>Nota de Débito</option>
+            <option value="guia" ${invFilterType==='guia'?'selected':''}>Guía de Remisión</option>
+          </select>
+        </div>
+        <div class="field"><label>Estado de pago</label>
+          <select id="inv-filter-status">
+            <option value="todos">Todos</option>
+            <option value="pendiente" ${invFilterStatus==='pendiente'?'selected':''}>Pendiente</option>
+            <option value="pagado" ${invFilterStatus==='pagado'?'selected':''}>Pagado</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <div class="tag" id="inv-summary"></div>
+        <button class="btn btn-ghost btn-sm" id="inv-export" type="button">Exportar a Excel</button>
+      </div>
+      <div id="inv-table-wrap"></div>
+    </div>
+  `;
+
+  main.querySelector('#inv-parse').addEventListener('click', async ()=>{
+    const fileInput = main.querySelector('#inv-file');
+    const file = fileInput.files[0];
+    if(!file){ toast('Selecciona un archivo XML primero'); return; }
+    try{
+      const text = await readXmlFileAsText(file);
+      const parsed = parseSunatXML(text);
+      const looksEmpty = !parsed.client.name && (!parsed.items || parsed.items.length===0);
+      if(looksEmpty){
+        toast('Se leyó el XML pero no encontré los datos esperados (cliente/ítems). Revisa el formato o cuéntale a Claude qué campo falta.');
+        return;
+      }
+      state.invoices.unshift(parsed);
+      await saveInvoices();
+      toast('Comprobante ' + parsed.number + ' convertido');
+      fileInput.value = '';
+      render();
+    }catch(e){
+      toast(e.message || 'No se pudo leer el XML. Verifica que sea el archivo original de SUNAT.');
+    }
+  });
+
+  main.querySelector('#inv-filter-client').addEventListener('input', (e)=>{ invFilterClient = e.target.value; renderInvoicesTable(); });
+  main.querySelector('#inv-filter-type').addEventListener('change', (e)=>{ invFilterType = e.target.value; renderInvoicesTable(); });
+  main.querySelector('#inv-filter-status').addEventListener('change', (e)=>{ invFilterStatus = e.target.value; renderInvoicesTable(); });
+
+  main.querySelector('#inv-export').addEventListener('click', ()=>{
+    const filtered = state.invoices.filter(matchesInvoiceFilters);
+    if(filtered.length===0){ toast('No hay comprobantes para exportar con estos filtros'); return; }
+    const rows = filtered.map(inv=>({
+      'N°': inv.number,
+      'Tipo': DOC_TYPE_LABELS[inv.docType] || inv.docType,
+      'Cliente': inv.client.name,
+      'RUC/DNI': inv.client.doc||'',
+      'Fecha': new Date(inv.date).toLocaleDateString('es-PE'),
+      'Forma de pago': inv.paymentType === 'credito' ? 'Crédito' : 'Contado',
+      'Estado': inv.paymentStatus === 'pendiente' ? 'Pendiente' : 'Pagado',
+      'Vencimiento': inv.dueDate || '',
+      'Moneda': inv.currency,
+      'Total': inv.docType==='guia' ? '' : inv.total,
+    }));
+    exportToExcel(rows, `comprobantes-${new Date().toISOString().slice(0,10)}.xlsx`, 'Comprobantes');
+  });
+
+  renderInvoicesTable();
+}
+
+function renderInvoicesTable(){
+  const wrap = document.getElementById('inv-table-wrap');
+  const summary = document.getElementById('inv-summary');
+  if(!wrap) return;
+  const filtered = state.invoices.filter(matchesInvoiceFilters);
+
+  if(summary){
+    const pendientes = state.invoices.filter(i=>i.paymentType==='credito' && i.paymentStatus==='pendiente');
+    const totalPendiente = pendientes.reduce((a,i)=>a+(i.total||0),0);
+    summary.textContent = pendientes.length
+      ? `${pendientes.length} comprobante(s) a crédito pendientes de cobro — ${fmtMoney(totalPendiente, '')}`
+      : 'Sin pendientes de cobro';
+  }
+
+  if(state.invoices.length===0){
+    wrap.innerHTML = '<div class="empty">Aún no has subido ningún XML.</div>';
+    return;
+  }
+  if(filtered.length===0){
+    wrap.innerHTML = '<div class="empty">Ningún comprobante coincide con estos filtros.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>N°</th><th>Tipo</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Forma de pago</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${filtered.map(inv=>`
+      <tr data-id="${inv.id}">
+        <td class="mono">${esc(inv.number)}</td>
+        <td>${DOC_TYPE_LABELS[inv.docType] || 'Factura'}</td>
+        <td>${esc(inv.client.name)}</td>
+        <td>${new Date(inv.date).toLocaleDateString('es-PE')}</td>
+        <td class="mono">${inv.docType==='guia' ? '—' : fmtMoney(inv.total, inv.currency)}</td>
+        <td>
+          ${inv.docType==='guia' ? '—' : `<select class="inv-paytype" style="padding:4px 6px;font-size:12px;">
+            <option value="contado" ${inv.paymentType!=='credito'?'selected':''}>Contado</option>
+            <option value="credito" ${inv.paymentType==='credito'?'selected':''}>Crédito</option>
+          </select>`}
+        </td>
+        <td>
+          ${inv.docType==='guia' ? '—' : `<select class="inv-paystatus" style="padding:4px 6px;font-size:12px;">
+            <option value="pagado" ${inv.paymentStatus!=='pendiente'?'selected':''}>Pagado</option>
+            <option value="pendiente" ${inv.paymentStatus==='pendiente'?'selected':''}>Pendiente</option>
+          </select>`}
+        </td>
+        <td class="row" style="gap:6px;">
+          <button class="icon-btn" data-view="${inv.id}">Ver</button>
+          <button class="icon-btn" data-pdf="${inv.id}">PDF</button>
+          <button class="icon-btn" data-del="${inv.id}">Eliminar</button>
+        </td>
+      </tr>`).join('')}
+  </tbody></table>`;
+
+  wrap.querySelectorAll('.inv-paytype').forEach(sel=>{
+    const id = sel.closest('tr').dataset.id;
+    sel.addEventListener('change', async (e)=>{
+      const inv = state.invoices.find(x=>x.id===id);
+      inv.paymentType = e.target.value;
+      if(inv.paymentType==='contado') inv.paymentStatus = 'pagado';
+      await saveInvoices();
+      renderInvoicesTable();
+    });
+  });
+  wrap.querySelectorAll('.inv-paystatus').forEach(sel=>{
+    const id = sel.closest('tr').dataset.id;
+    sel.addEventListener('change', async (e)=>{
+      const inv = state.invoices.find(x=>x.id===id);
+      inv.paymentStatus = e.target.value;
+      await saveInvoices();
+      renderInvoicesTable();
+    });
+  });
+  wrap.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click', ()=>{
+    const inv = state.invoices.find(x=>x.id===b.dataset.view);
+    showDocPreviewModal(inv, inv.docType);
+  }));
+  wrap.querySelectorAll('[data-pdf]').forEach(b=>b.addEventListener('click', async ()=>{
+    const inv = state.invoices.find(x=>x.id===b.dataset.pdf);
+    await downloadQuotePDF(inv, inv.docType);
+  }));
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.invoices = state.invoices.filter(x=>x.id!==b.dataset.del);
+    await saveInvoices(); renderInvoicesTable();
+  }));
+}
+
+/* ---------------- CLIENTS ---------------- */
+let clientSearch = '';
+
+function matchesClientSearch(c, q){
+  if(!q) return true;
+  const needle = q.toLowerCase().trim();
+  return (c.name||'').toLowerCase().includes(needle) || (c.doc||'').toLowerCase().includes(needle);
+}
+
+function renderClients(main){
+  main.innerHTML = `
+    <h1>Clientes</h1>
+    <div class="subtitle">Tu base de datos de clientes, editable en cualquier momento.</div>
+    <div class="card">
+      <h2>Agregar cliente</h2>
+      <div class="grid">
+        <div class="field"><label>Nombre / Razón social</label><input id="cl-name" type="text" placeholder="Ej. Comercial Andina S.A.C."></div>
+        <div class="field">
+          <label>RUC / DNI</label>
+          <div class="row" style="gap:6px;">
+            <input id="cl-doc" type="text" placeholder="Ej. 20456789012" style="flex:1;">
+            <button class="btn btn-ghost btn-sm" id="cl-lookup" type="button">Autocompletar</button>
+            <button class="btn btn-ghost btn-sm" id="cl-lookup-manual" type="button">Buscar en línea</button>
+          </div>
+        </div>
+        <div class="field"><label>Correo</label><input id="cl-email" type="email" placeholder="contacto@empresa.com"></div>
+        <div class="field"><label>Teléfono</label><input id="cl-phone" type="text" placeholder="+51 999 999 999"></div>
+      </div>
+      <div class="field"><label>Dirección</label><input id="cl-address" type="text" placeholder="Av. Principal 123, Lima"></div>
+      <button class="btn btn-primary" id="cl-add">+ Agregar cliente</button>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px;">
+        <h2 style="margin:0;">Clientes registrados (${state.clients.length})</h2>
+        <input id="cl-search" type="text" placeholder="Buscar por nombre, RUC o DNI…" style="max-width:280px;" value="${escAttr(clientSearch)}">
+      </div>
+      <div id="cl-table-wrap"></div>
+    </div>
+  `;
+  main.querySelector('#cl-lookup-manual').addEventListener('click', ()=>{
+    openManualLookup(main.querySelector('#cl-doc').value);
+  });
+  main.querySelector('#cl-lookup').addEventListener('click', async ()=>{
+    const doc = main.querySelector('#cl-doc').value.trim();
+    const result = await lookupDocument(doc);
+    if(result){
+      main.querySelector('#cl-name').value = result.name;
+      if(result.address) main.querySelector('#cl-address').value = result.address;
+    }
+  });
+  main.querySelector('#cl-add').addEventListener('click', async ()=>{
+    const name = main.querySelector('#cl-name').value.trim();
+    if(!name){ toast('Ingresa al menos el nombre'); return; }
+    state.clients.push({
+      id: uid(),
+      name,
+      doc: main.querySelector('#cl-doc').value.trim(),
+      email: main.querySelector('#cl-email').value.trim(),
+      phone: main.querySelector('#cl-phone').value.trim(),
+      address: main.querySelector('#cl-address').value.trim(),
+    });
+    await saveClients();
+    toast('Cliente agregado');
+    render();
+  });
+  main.querySelector('#cl-search').addEventListener('input', (e)=>{
+    clientSearch = e.target.value;
+    renderClientsTable();
+  });
+  renderClientsTable();
+}
+
+function renderClientsTable(){
+  const wrap = document.getElementById('cl-table-wrap');
+  if(!wrap) return;
+  const filtered = state.clients.filter(c=>matchesClientSearch(c, clientSearch));
+  if(state.clients.length===0){
+    wrap.innerHTML = '<div class="empty">Aún no tienes clientes. Agrega el primero arriba.</div>';
+    return;
+  }
+  if(filtered.length===0){
+    wrap.innerHTML = '<div class="empty">Ningún cliente coincide con esa búsqueda.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>Nombre</th><th>Doc.</th><th>Correo</th><th>Teléfono</th><th></th></tr></thead><tbody>
+    ${filtered.map(c=>`
+      <tr>
+        <td><strong>${esc(c.name)}</strong><div class="muted">${esc(c.address||'')}</div></td>
+        <td class="mono">${esc(c.doc||'—')}</td>
+        <td>${esc(c.email||'—')}</td>
+        <td>${esc(c.phone||'—')}</td>
+        <td><button class="icon-btn" data-del="${c.id}">Eliminar</button></td>
+      </tr>`).join('')}
+  </tbody></table>`;
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.clients = state.clients.filter(c=>c.id!==b.dataset.del);
+    await saveClients(); render();
+  }));
+}
+
+/* ---------------- EXCEL EXPORT HELPER ---------------- */
+function exportToExcel(rows, filename, sheetName){
+  if(typeof XLSX === 'undefined'){
+    toast('No se pudo cargar el generador de Excel. Revisa tu conexión a internet e intenta de nuevo.');
+    return;
+  }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName || 'Datos');
+  XLSX.writeFile(wb, filename);
+  toast('Excel descargado');
+}
+
+/* ---------------- SUPPLIERS ---------------- */
+let supplierSearch = '';
+
+/* ---------------- FIND SUPPLIERS ONLINE (external search launcher) ---------------- */
+function renderFindSuppliers(main){
+  const s = state.settings;
+  const hasApiKey = !!(s.googleSearchApiKey && s.googleSearchEngineId);
+  main.innerHTML = `
+    <h1>Buscar proveedores por producto</h1>
+    <div class="subtitle">Esta información no vive dentro de la app — busca en línea proveedores, distribuidores o importadores que vendan lo que necesitas, sin importar el rubro.</div>
+
+    <div class="card">
+      <h2>¿Qué estás buscando?</h2>
+      <div class="grid3">
+        <div class="field"><label>Producto</label><input id="fs-product" type="text" placeholder="Ej. Guantes de nitrilo"></div>
+        <div class="field"><label>Marca (opcional)</label><input id="fs-brand" type="text" placeholder="Ej. Virutex"></div>
+        <div class="field"><label>Código / serie (opcional)</label><input id="fs-code" type="text" placeholder="Ej. SKU-00123"></div>
+      </div>
+      <button class="btn btn-primary" id="fs-search">Buscar proveedores</button>
+    </div>
+
+    <div id="fs-results-wrap"></div>
+
+    <div class="card" style="margin-top:20px;">
+      <h2>Resultados dentro de la app (opcional, requiere clave gratuita de Google)</h2>
+      <p class="muted" style="margin:0 0 14px;">
+        Por defecto, el botón de arriba abre pestañas de búsqueda ya armadas — gratis, sin configurar nada. Si prefieres ver los resultados
+        directamente aquí dentro (sin salir de la app), puedes conectar la API gratuita de Google Custom Search (100 búsquedas gratis al día).
+        <a href="https://programmablesearchengine.google.com/" target="_blank" rel="noopener">Crea tu motor de búsqueda aquí</a> y
+        <a href="https://developers.google.com/custom-search/v1/introduction" target="_blank" rel="noopener">obtén tu clave de API aquí</a>.
+      </p>
+      <div class="grid">
+        <div class="field"><label>Clave de API de Google</label><input id="fs-api-key" type="text" value="${escAttr(s.googleSearchApiKey||'')}" placeholder="Pega aquí tu API key"></div>
+        <div class="field"><label>ID del motor de búsqueda (cx)</label><input id="fs-engine-id" type="text" value="${escAttr(s.googleSearchEngineId||'')}" placeholder="Ej. 017576662512468239146:omuauf_lfve"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="fs-save-api">Guardar</button>
+      ${hasApiKey ? '<span class="tag" style="margin-left:10px;">Conectado — los resultados se mostrarán aquí mismo</span>' : ''}
+    </div>
+  `;
+
+  main.querySelector('#fs-save-api').addEventListener('click', async ()=>{
+    s.googleSearchApiKey = main.querySelector('#fs-api-key').value.trim();
+    s.googleSearchEngineId = main.querySelector('#fs-engine-id').value.trim();
+    await saveSettings();
+    toast('Configuración guardada');
+    render();
+  });
+
+  main.querySelector('#fs-search').addEventListener('click', async ()=>{
+    const product = main.querySelector('#fs-product').value.trim();
+    const brand = main.querySelector('#fs-brand').value.trim();
+    const code = main.querySelector('#fs-code').value.trim();
+    if(!product && !brand && !code){ toast('Escribe al menos el producto, la marca o el código'); return; }
+    const terms = [product, brand, code].filter(Boolean).join(' ');
+    await runSupplierSearch(terms);
+  });
+}
+
+async function runSupplierSearch(terms){
+  const s = state.settings;
+  const wrap = document.getElementById('fs-results-wrap');
+  const encoded = encodeURIComponent(terms);
+  const supplierQuery = encodeURIComponent(`proveedor distribuidor importador ${terms}`);
+
+  const links = [
+    { label: 'Google (proveedores/distribuidores)', url: `https://www.google.com/search?q=${supplierQuery}` },
+    { label: 'Mercado Libre Perú', url: `https://listado.mercadolibre.com.pe/${encoded}` },
+    { label: 'Kompass (directorio B2B)', url: `https://pe.kompass.com/searchCompanies?text=${encoded}` },
+    { label: 'Interempresas', url: `https://www.interempresas.net/buscador.html?texto=${encoded}` },
+    { label: 'Alibaba (importadores/fabricantes)', url: `https://www.alibaba.com/trade/search?SearchText=${encoded}` },
+  ];
+
+  if(s.googleSearchApiKey && s.googleSearchEngineId){
+    wrap.innerHTML = `<div class="card"><h2>Resultados</h2><div id="fs-api-results" class="empty">Buscando…</div></div>`;
+    try{
+      const url = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(s.googleSearchApiKey)}&cx=${encodeURIComponent(s.googleSearchEngineId)}&q=${supplierQuery}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const resultsEl = document.getElementById('fs-api-results');
+      if(!res.ok){
+        resultsEl.innerHTML = `<div class="empty">No se pudo consultar la API (${esc(data.error?.message || res.status)}). Verifica tu clave y el ID del motor de búsqueda.</div>`;
+      } else if(!data.items || !data.items.length){
+        resultsEl.innerHTML = '<div class="empty">Sin resultados. Prueba con otros términos.</div>';
+      } else {
+        resultsEl.innerHTML = data.items.map(item=>`
+          <div style="border-bottom:1px solid var(--line);padding:10px 0;">
+            <a href="${escAttr(item.link)}" target="_blank" rel="noopener" style="font-weight:600;color:var(--shell-active);">${esc(item.title)}</a>
+            <div class="muted" style="font-size:11.5px;margin:2px 0;">${esc(item.displayLink||'')}</div>
+            <div style="font-size:12.5px;">${esc(item.snippet||'')}</div>
+          </div>`).join('');
+      }
+    }catch(e){
+      document.getElementById('fs-api-results').innerHTML = '<div class="empty">No se pudo conectar a la API de búsqueda. Revisa tu conexión a internet.</div>';
+    }
+  } else {
+    wrap.innerHTML = `<div class="card"><h2>Abrir búsquedas</h2><p class="muted" style="margin:0 0 14px;">Se abrirán en pestañas nuevas de tu navegador.</p>
+      <div class="row" style="flex-wrap:wrap;gap:10px;">
+        ${links.map(l=>`<button class="btn btn-ghost fs-link-btn" data-url="${escAttr(l.url)}">${esc(l.label)}</button>`).join('')}
+      </div>
+    </div>`;
+    wrap.querySelectorAll('.fs-link-btn').forEach(b=>b.addEventListener('click', ()=>{
+      window.open(b.dataset.url, '_blank', 'noopener');
+    }));
+  }
+}
+
+function renderSuppliers(main){
+  main.innerHTML = `
+    <h1>Proveedores</h1>
+    <div class="subtitle">Tu directorio de proveedores: qué venden, dónde están y cómo contactarlos.</div>
+    <div class="card">
+      <h2>Agregar proveedor</h2>
+      <div class="grid">
+        <div class="field"><label>Nombre / Razón social</label><input id="sp-name" type="text" placeholder="Ej. Distribuidora Andina S.A.C."></div>
+        <div class="field">
+          <label>RUC</label>
+          <div class="row" style="gap:6px;">
+            <input id="sp-doc" type="text" placeholder="Ej. 20456789012" style="flex:1;">
+            <button class="btn btn-ghost btn-sm" id="sp-lookup" type="button">Autocompletar</button>
+            <button class="btn btn-ghost btn-sm" id="sp-lookup-manual" type="button">Buscar en línea</button>
+          </div>
+        </div>
+        <div class="field"><label>Tipo de productos que vende</label><input id="sp-category" type="text" placeholder="Ej. Insumos de oficina, materia prima textil…"></div>
+        <div class="field"><label>Marcas que distribuye</label><input id="sp-brands" type="text" placeholder="Ej. HP, Epson, 3M…"></div>
+        <div class="field"><label>Teléfono</label><input id="sp-phone" type="text" placeholder="+51 999 999 999"></div>
+        <div class="field"><label>Correo</label><input id="sp-email" type="email" placeholder="ventas@proveedor.com"></div>
+        <div class="field"><label>Página web</label><input id="sp-website" type="text" placeholder="www.proveedor.com"></div>
+        <div class="field"><label>Persona de contacto</label><input id="sp-contact" type="text" placeholder="Nombre del vendedor / ejecutivo"></div>
+        <div class="field"><label>Dirección</label><input id="sp-address" type="text" placeholder="Av. Industrial 456, Lima"></div>
+      </div>
+      <div class="field"><label>Información adicional (opcional)</label><textarea id="sp-notes" placeholder="Condiciones de pago, contacto de ventas, notas…"></textarea></div>
+      <button class="btn btn-primary" id="sp-add">+ Agregar proveedor</button>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px;">
+        <h2 style="margin:0;">Proveedores registrados (${state.suppliers.length})</h2>
+        <div class="row" style="gap:8px;">
+          <input id="sp-search" type="text" placeholder="Buscar por nombre, RUC o producto…" style="max-width:260px;" value="${escAttr(supplierSearch)}">
+          <button class="btn btn-ghost btn-sm" id="sp-export" type="button">Exportar a Excel</button>
+        </div>
+      </div>
+      <div id="sp-table-wrap"></div>
+    </div>
+  `;
+  main.querySelector('#sp-lookup').addEventListener('click', async ()=>{
+    const doc = main.querySelector('#sp-doc').value.trim();
+    const result = await lookupDocument(doc);
+    if(result){
+      main.querySelector('#sp-name').value = result.name;
+      if(result.address) main.querySelector('#sp-address').value = result.address;
+    }
+  });
+  main.querySelector('#sp-lookup-manual').addEventListener('click', ()=>{
+    openManualLookup(main.querySelector('#sp-doc').value);
+  });
+  main.querySelector('#sp-add').addEventListener('click', async ()=>{
+    const name = main.querySelector('#sp-name').value.trim();
+    if(!name){ toast('Ingresa al menos el nombre'); return; }
+    state.suppliers.push({
+      id: uid(),
+      name,
+      doc: main.querySelector('#sp-doc').value.trim(),
+      category: main.querySelector('#sp-category').value.trim(),
+      brands: main.querySelector('#sp-brands').value.trim(),
+      phone: main.querySelector('#sp-phone').value.trim(),
+      email: main.querySelector('#sp-email').value.trim(),
+      website: main.querySelector('#sp-website').value.trim(),
+      contact: main.querySelector('#sp-contact').value.trim(),
+      address: main.querySelector('#sp-address').value.trim(),
+      notes: main.querySelector('#sp-notes').value.trim(),
+    });
+    await saveSuppliers();
+    toast('Proveedor agregado');
+    render();
+  });
+  main.querySelector('#sp-search').addEventListener('input', (e)=>{
+    supplierSearch = e.target.value;
+    renderSuppliersTable();
+  });
+  main.querySelector('#sp-export').addEventListener('click', ()=>{
+    const filtered = state.suppliers.filter(sp=>matchesSupplierSearch(sp, supplierSearch));
+    const rows = filtered.map(sp=>({
+      'Nombre': sp.name, 'RUC': sp.doc||'', 'Tipo de productos': sp.category||'', 'Marcas': sp.brands||'',
+      'Teléfono': sp.phone||'', 'Correo': sp.email||'', 'Página web': sp.website||'', 'Contacto': sp.contact||'',
+      'Dirección': sp.address||'', 'Notas': sp.notes||'',
+    }));
+    if(rows.length===0){ toast('No hay proveedores para exportar'); return; }
+    exportToExcel(rows, `proveedores-${new Date().toISOString().slice(0,10)}.xlsx`, 'Proveedores');
+  });
+  renderSuppliersTable();
+}
+
+function matchesSupplierSearch(sp, q){
+  if(!q) return true;
+  const needle = q.toLowerCase().trim();
+  return (sp.name||'').toLowerCase().includes(needle) || (sp.doc||'').toLowerCase().includes(needle) || (sp.category||'').toLowerCase().includes(needle) || (sp.brands||'').toLowerCase().includes(needle);
+}
+
+function renderSuppliersTable(){
+  const wrap = document.getElementById('sp-table-wrap');
+  if(!wrap) return;
+  const filtered = state.suppliers.filter(sp=>matchesSupplierSearch(sp, supplierSearch));
+  if(state.suppliers.length===0){
+    wrap.innerHTML = '<div class="empty">Aún no tienes proveedores. Agrega el primero arriba.</div>';
+    return;
+  }
+  if(filtered.length===0){
+    wrap.innerHTML = '<div class="empty">Ningún proveedor coincide con esa búsqueda.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>Nombre</th><th>RUC</th><th>Vende</th><th>Marcas</th><th>Contacto</th><th>Web</th><th></th></tr></thead><tbody>
+    ${filtered.map(sp=>`
+      <tr>
+        <td><strong>${esc(sp.name)}</strong>${sp.address?`<div class="muted">${esc(sp.address)}</div>`:''}${sp.notes?`<div class="muted">${esc(sp.notes)}</div>`:''}</td>
+        <td class="mono">${esc(sp.doc||'—')}</td>
+        <td>${esc(sp.category||'—')}</td>
+        <td>${esc(sp.brands||'—')}</td>
+        <td>${[sp.contact,sp.phone,sp.email].filter(Boolean).map(esc).join(' · ')||'—'}</td>
+        <td>${sp.website?`<a href="${escAttr(/^https?:\/\//.test(sp.website)?sp.website:'https://'+sp.website)}" target="_blank" rel="noopener">${esc(sp.website)}</a>`:'—'}</td>
+        <td><button class="icon-btn" data-del="${sp.id}">Eliminar</button></td>
+      </tr>`).join('')}
+  </tbody></table>`;
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.suppliers = state.suppliers.filter(sp=>sp.id!==b.dataset.del);
+    await saveSuppliers(); render();
+  }));
+}
+
+/* ---------------- PRODUCTS ---------------- */
+let editingProductId = null;
+
+let productSearch = '';
+
+function renderProducts(main){
+  const editing = editingProductId ? state.products.find(p=>p.id===editingProductId) : null;
+  main.innerHTML = `
+    <h1>Productos y servicios</h1>
+    <div class="subtitle">Tu catálogo, listo para insertar en cualquier cotización.</div>
+    <div class="card">
+      <h2>${editing ? 'Editar producto' : 'Agregar producto o servicio'}</h2>
+      <div class="grid">
+        <div class="field"><label>Nombre</label><input id="pr-name" type="text" placeholder="Ej. Instalación de software / Silla ergonómica" value="${editing?escAttr(editing.name):''}"></div>
+        <div class="field"><label>Unidad</label><input id="pr-unit" type="text" placeholder="Ej. unidad, hora, servicio, mes" value="${editing?escAttr(editing.unit||''):''}"></div>
+        <div class="field"><label>Marca</label><input id="pr-brand" type="text" placeholder="Ej. HP, 3M, Virutex…" value="${editing?escAttr(editing.brand||''):''}"></div>
+        <div class="field"><label>Código / serie</label><input id="pr-code" type="text" placeholder="Ej. SKU-00123" value="${editing?escAttr(editing.code||''):''}"></div>
+        <div class="field"><label>N° de Kardex</label><input id="pr-kardex" type="text" placeholder="Ej. KX-0045" value="${editing?escAttr(editing.kardex||''):escAttr(state.settings.kardexPrefix+'-'+String(state.settings.kardexNextNumber).padStart(4,'0'))}"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Costo (opcional)</label><input id="pr-cost" type="number" step="0.01" placeholder="0.00" value="${editing&&editing.cost?editing.cost:''}"></div>
+        <div class="field"><label>Margen de ganancia % (opcional)</label><input id="pr-margin" type="number" step="0.1" placeholder="Ej. 30" value="${editing&&editing.marginPct?editing.marginPct:''}"></div>
+        <div class="field"><label>Precio de venta (sin IGV)</label><input id="pr-price" type="number" step="0.01" placeholder="0.00" value="${editing?editing.price:''}"></div>
+      </div>
+      <p class="muted" style="margin:-6px 0 14px;">Si llenas costo y margen, el precio de venta se calcula solo (Costo × (1 + Margen/100)). También puedes ingresarlo directamente.</p>
+      <div class="field"><label>Moneda</label>
+        <select id="pr-currency" style="max-width:220px;">
+          ${['PEN','USD','EUR','MXN','COP','CLP','OTRA'].map(c=>`<option value="${c}" ${editing&&editing.currency===c?'selected':(!editing&&c==='PEN'?'selected':'')}>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Descripción (opcional)</label><textarea id="pr-desc" placeholder="Detalle breve que aparecerá en la cotización">${editing?esc(editing.desc||''):''}</textarea></div>
+      <div class="row" style="gap:10px;">
+        <button class="btn btn-primary" id="pr-add">${editing ? 'Guardar cambios' : '+ Agregar al catálogo'}</button>
+        ${editing ? '<button class="btn btn-ghost" id="pr-cancel-edit" type="button">Cancelar</button>' : ''}
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px;">
+        <h2 style="margin:0;">Catálogo (${state.products.length})</h2>
+        <input id="pr-search" type="text" placeholder="Buscar por nombre, marca o código…" style="max-width:280px;" value="${escAttr(productSearch)}">
+      </div>
+      <div id="pr-table-wrap"></div>
+    </div>
+  `;
+  const costEl = main.querySelector('#pr-cost');
+  const marginEl = main.querySelector('#pr-margin');
+  const priceEl = main.querySelector('#pr-price');
+  function autoCalcPrice(){
+    const cost = parseFloat(costEl.value);
+    const margin = parseFloat(marginEl.value);
+    if(!isNaN(cost) && !isNaN(margin)){
+      priceEl.value = (cost * (1 + margin/100)).toFixed(2);
+    }
+  }
+  costEl.addEventListener('input', autoCalcPrice);
+  marginEl.addEventListener('input', autoCalcPrice);
+
+  main.querySelector('#pr-add').addEventListener('click', async ()=>{
+    const name = main.querySelector('#pr-name').value.trim();
+    const price = parseFloat(main.querySelector('#pr-price').value);
+    if(!name || isNaN(price)){ toast('Completa nombre y precio'); return; }
+    const duplicate = state.products.find(p => p.id!==editingProductId && p.name.trim().toLowerCase() === name.toLowerCase());
+    if(duplicate){ toast('Ya existe un producto con ese nombre: "' + duplicate.name + '". Usa "Editar" en vez de crear uno nuevo.'); return; }
+    const data = {
+      name,
+      unit: main.querySelector('#pr-unit').value.trim(),
+      brand: main.querySelector('#pr-brand').value.trim(),
+      code: main.querySelector('#pr-code').value.trim(),
+      kardex: main.querySelector('#pr-kardex').value.trim(),
+      cost: isNaN(parseFloat(costEl.value)) ? null : parseFloat(costEl.value),
+      marginPct: isNaN(parseFloat(marginEl.value)) ? null : parseFloat(marginEl.value),
+      price, currency: main.querySelector('#pr-currency').value,
+      desc: main.querySelector('#pr-desc').value.trim(),
+    };
+    if(editingProductId){
+      const idx = state.products.findIndex(p=>p.id===editingProductId);
+      if(idx>-1) state.products[idx] = { ...state.products[idx], ...data };
+      editingProductId = null;
+      toast('Producto actualizado');
+    } else {
+      state.products.push({ id: uid(), ...data });
+      state.settings.kardexNextNumber += 1;
+      await saveSettings();
+      toast('Producto agregado');
+    }
+    await saveProducts(); render();
+  });
+  const cancelBtn = main.querySelector('#pr-cancel-edit');
+  if(cancelBtn) cancelBtn.addEventListener('click', ()=>{ editingProductId = null; render(); });
+
+  main.querySelector('#pr-search').addEventListener('input', (e)=>{
+    productSearch = e.target.value;
+    renderProductsTable();
+  });
+  renderProductsTable();
+
+  function renderProductsTable(){
+    const wrap = main.querySelector('#pr-table-wrap');
+    if(!wrap) return;
+    const needle = productSearch.toLowerCase().trim();
+    const filtered = state.products.filter(p => !needle ||
+      p.name.toLowerCase().includes(needle) || (p.brand||'').toLowerCase().includes(needle) ||
+      (p.code||'').toLowerCase().includes(needle) || (p.kardex||'').toLowerCase().includes(needle));
+    if(state.products.length===0){
+      wrap.innerHTML = '<div class="empty">Aún no tienes productos. Agrega el primero arriba.</div>';
+      return;
+    }
+    if(filtered.length===0){
+      wrap.innerHTML = '<div class="empty">Ningún producto coincide con esa búsqueda.</div>';
+      return;
+    }
+    wrap.innerHTML = `<table><thead><tr><th>Nombre</th><th>Marca</th><th>Código</th><th>Kardex</th><th>Unidad</th><th>Costo</th><th>Margen</th><th>Precio (s/IGV)</th><th></th></tr></thead><tbody>
+      ${filtered.map(p=>`
+        <tr>
+          <td><strong>${esc(p.name)}</strong>${p.desc?`<div class="muted">${esc(p.desc)}</div>`:''}</td>
+          <td>${esc(p.brand||'—')}</td>
+          <td class="mono">${esc(p.code||'—')}</td>
+          <td class="mono">${esc(p.kardex||'—')}</td>
+          <td>${esc(p.unit||'—')}</td>
+          <td class="mono">${p.cost ? fmtMoney(p.cost, p.currency) : '—'}</td>
+          <td class="mono">${p.marginPct ? p.marginPct+'%' : '—'}</td>
+          <td class="mono">${fmtMoney(p.price, p.currency)}</td>
+          <td class="row" style="gap:6px;">
+            <button class="icon-btn" data-edit="${p.id}">Editar</button>
+            <button class="icon-btn" data-del="${p.id}">Eliminar</button>
+          </td>
+        </tr>`).join('')}
+    </tbody></table>`;
+    wrap.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', ()=>{
+      editingProductId = b.dataset.edit;
+      render();
+      main.querySelector('.card').scrollIntoView({behavior:'smooth'});
+    }));
+    wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+      state.products = state.products.filter(p=>p.id!==b.dataset.del);
+      if(editingProductId===b.dataset.del) editingProductId = null;
+      await saveProducts(); render();
+    }));
+  }
+}
+
+/* ---------------- NEW QUOTE ---------------- */
+let draftItems = [];
+let draftClientId = null;
+let editingQuoteId = null;
+let loadedEditingQuoteId = null;
+let duplicateFromQuoteId = null;
+const PAYMENT_CONDITIONS = ['Contado','Crédito a 7 días','Crédito a 15 días','Crédito a 30 días','Crédito a 45 días','Crédito a 60 días'];
+
+function renderNewQuote(main){
+  const s = state.settings;
+  const editingQuote = editingQuoteId ? state.quotes.find(x=>x.id===editingQuoteId) : null;
+
+  if(editingQuote && loadedEditingQuoteId !== editingQuoteId){
+    draftItems = JSON.parse(JSON.stringify(editingQuote.items));
+    const matchedClient = state.clients.find(c => (editingQuote.client.doc && c.doc===editingQuote.client.doc) || c.name===editingQuote.client.name);
+    draftClientId = matchedClient ? matchedClient.id : null;
+    loadedEditingQuoteId = editingQuoteId;
+  }
+  if(!editingQuoteId) loadedEditingQuoteId = null;
+
+  if(duplicateFromQuoteId){
+    const source = state.quotes.find(x=>x.id===duplicateFromQuoteId);
+    if(source){
+      draftItems = JSON.parse(JSON.stringify(source.items));
+      const matchedClient = state.clients.find(c => (source.client.doc && c.doc===source.client.doc) || c.name===source.client.name);
+      draftClientId = matchedClient ? matchedClient.id : null;
+    }
+    duplicateFromQuoteId = null; // one-shot load; further edits in this session are the user's own
+    window._quoteDuplicateSource = source || null;
+  }
+  // prefillSource supplies starting VALUES for the form (editing an existing quote, or duplicating one).
+  // It's independent from `editingQuote`, which controls the title/save behavior (update vs. create new).
+  const prefillSource = editingQuote || window._quoteDuplicateSource || null;
+
+  const manualName = prefillSource && !draftClientId ? prefillSource.client.name : '';
+  const manualDoc = prefillSource && !draftClientId ? (prefillSource.client.doc||'') : '';
+
+  main.innerHTML = `
+    <h1>${editingQuote ? 'Editar cotización ' + editingQuote.number : 'Nueva cotización'}</h1>
+    <div class="subtitle">${editingQuote ? 'Modifica lo que necesites y guarda para actualizarla.' : (window._quoteDuplicateSource ? 'Copiada de ' + window._quoteDuplicateSource.number + ' — cambia lo que necesites y guárdala como nueva.' : 'Arma la cotización eligiendo cliente y productos, o escribiendo ítems libres.')}</div>
+
+    <div class="card">
+      <h2>Datos generales</h2>
+      <div class="grid3">
+        <div class="field">
+          <label>Cliente (busca por nombre, RUC o DNI)</label>
+          <input id="q-client-input" type="text" list="q-client-list" placeholder="Escribe nombre, RUC o DNI…"
+            value="${draftClientId ? escAttr((state.clients.find(c=>c.id===draftClientId)||{}).name || '') : escAttr(manualName)}">
+          <datalist id="q-client-list">
+            ${state.clients.map(c=>`<option data-id="${c.id}" value="${escAttr(c.name)}${c.doc?' — '+escAttr(c.doc):''}"></option>`).join('')}
+          </datalist>
+        </div>
+        <div class="field"><label>Moneda de la cotización</label>
+          <select id="q-currency">
+            ${['PEN','USD','EUR','MXN','COP','CLP','OTRA'].map(c=>`<option value="${c}" ${c===(prefillSource?prefillSource.currency:s.defaultCurrency)?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Validez (días)</label><input id="q-validity" type="number" value="${prefillSource?(prefillSource.validityDays||15):15}"></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Condición de pago</label>
+          <select id="q-payment-condition">
+            ${PAYMENT_CONDITIONS.map(pc=>`<option value="${pc}" ${(prefillSource?prefillSource.paymentCondition:'Contado')===pc?'selected':''}>${pc}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="q-manual-client" style="display:${draftClientId?'none':'block'}">
+        <div class="grid">
+          <div class="field"><label>Nombre del cliente</label><input id="q-manual-name" type="text" placeholder="Nombre para esta cotización" value="${escAttr(manualName)}"></div>
+          <div class="field"><label>RUC / DNI (opcional)</label><input id="q-manual-doc" type="text" value="${escAttr(manualDoc)}"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ítems</h2>
+      <div class="grid3" style="margin-bottom:12px;">
+        <div class="field" style="grid-column: span 2;">
+          <label>Agregar desde catálogo (busca por nombre)</label>
+          <input id="q-catalog-input" type="text" list="q-catalog-list" placeholder="Escribe el nombre del producto o servicio…">
+          <datalist id="q-catalog-list">
+            ${state.products.map(p=>`<option value="${escAttr(p.name)} (${fmtMoney(p.price,p.currency)})"></option>`).join('')}
+          </datalist>
+        </div>
+        <div class="field" style="align-self:end;">
+          <button class="btn btn-ghost" id="q-add-catalog" style="width:100%;">+ Insertar del catálogo</button>
+        </div>
+      </div>
+      <div class="row" style="gap:10px;">
+        <button class="btn btn-ghost btn-sm" id="q-add-manual">+ Agregar ítem libre</button>
+        <button class="btn btn-ghost btn-sm" id="q-toggle-new-product" type="button">¿No está en tu catálogo? + Crear producto nuevo</button>
+      </div>
+
+      <div class="card" id="q-new-product-box" style="display:none;margin-top:14px;background:#F7F8F9;">
+        <h2 style="margin-bottom:12px;">Crear producto nuevo (se agrega al catálogo y a esta cotización)</h2>
+        <div class="grid3">
+          <div class="field"><label>Nombre</label><input id="qnp-name" type="text" placeholder="Ej. Guante de nitrilo talla M"></div>
+          <div class="field"><label>Unidad</label><input id="qnp-unit" type="text" placeholder="Ej. unidad, hora, caja…"></div>
+          <div class="field"><label>Precio de venta (sin IGV)</label><input id="qnp-price" type="number" step="0.01" placeholder="0.00"></div>
+        </div>
+        <div class="grid3">
+          <div class="field"><label>Marca (opcional)</label><input id="qnp-brand" type="text"></div>
+          <div class="field"><label>Código (opcional)</label><input id="qnp-code" type="text"></div>
+          <div class="field"><label>Moneda</label>
+            <select id="qnp-currency">
+              ${['PEN','USD','EUR','MXN','COP','CLP','OTRA'].map(c=>`<option value="${c}">${c}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="row" style="gap:10px;">
+          <button class="btn btn-primary" id="qnp-save" type="button">Guardar y agregar a la cotización</button>
+          <button class="btn btn-ghost" id="qnp-cancel" type="button">Cancelar</button>
+        </div>
+      </div>
+
+      <table style="margin-top:16px;">
+        <thead><tr><th>Descripción</th><th style="width:60px;">Cant.</th><th style="width:80px;">U.M.</th><th style="width:100px;">P. Unit. (s/IGV)</th><th style="width:100px;">P. Unit. (c/IGV)</th><th style="width:70px;">Desc. %</th><th style="width:90px;">Subtotal</th><th></th></tr></thead>
+        <tbody id="q-items-body"></tbody>
+      </table>
+
+      <div class="totals-box">
+        <table>
+          <tr><td>Subtotal</td><td class="mono" style="text-align:right;" id="q-subtotal">0.00</td></tr>
+          <tr>
+            <td>Descuento global (%)</td>
+            <td style="text-align:right;"><input id="q-global-disc" type="number" value="${prefillSource?prefillSource.globalDisc:0}" style="width:80px;text-align:right;"></td>
+          </tr>
+          <tr>
+            <td>IGV / Impuesto (%)</td>
+            <td style="text-align:right;"><input id="q-tax" type="number" value="${prefillSource?prefillSource.taxPct:s.defaultTaxPct}" style="width:80px;text-align:right;"></td>
+          </tr>
+          <tr class="grand"><td>Total</td><td class="mono" style="text-align:right;" id="q-total">0.00</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Notas / condiciones (opcional para esta cotización)</h2>
+      <textarea id="q-notes" placeholder="Deja vacío para usar los términos por defecto de tu plantilla">${prefillSource?esc(prefillSource.notes||''):''}</textarea>
+    </div>
+
+    <div class="card">
+      <h2>Observaciones (opcional)</h2>
+      <textarea id="q-observaciones" placeholder="Comentarios internos o para el cliente, aparte de los términos y condiciones">${prefillSource?esc(prefillSource.observaciones||''):''}</textarea>
+    </div>
+
+    <div class="row" style="justify-content:flex-end;gap:12px;">
+      ${editingQuote ? '<button class="btn btn-ghost" id="q-cancel-edit" type="button">Cancelar edición</button>' : ''}
+      <button class="btn btn-ghost" id="q-preview">Vista previa</button>
+      <button class="btn btn-ghost" id="q-pdf">Descargar PDF</button>
+      <button class="btn btn-accent" id="q-save">${editingQuote ? 'Guardar cambios' : 'Guardar y generar cotización'}</button>
+    </div>
+  `;
+
+  main.querySelector('#q-client-input').addEventListener('input', (e)=>{
+    const typed = e.target.value.trim();
+    // Try exact match against "Nombre — Doc" combos, then plain doc, then plain name.
+    const found = state.clients.find(c=>{
+      const combo = `${c.name}${c.doc?' — '+c.doc:''}`;
+      return combo === typed || (c.doc && c.doc === typed) || c.name === typed;
+    });
+    draftClientId = found ? found.id : null;
+    const manualBlock = document.getElementById('q-manual-client');
+    if(manualBlock) manualBlock.style.display = found ? 'none' : 'block';
+  });
+  main.querySelector('#q-add-catalog').addEventListener('click', ()=>{
+    const input = main.querySelector('#q-catalog-input');
+    const typed = input.value.trim();
+    if(!typed){ toast('Escribe o elige un producto de la lista'); return; }
+    let p = state.products.find(x=>`${x.name} (${fmtMoney(x.price,x.currency)})` === typed);
+    if(!p) p = state.products.find(x=>x.name === typed);
+    if(!p){
+      const matches = state.products.filter(x=>x.name.toLowerCase().includes(typed.toLowerCase()));
+      if(matches.length===1) p = matches[0];
+    }
+    if(!p){ toast('No encontré ese producto; elígelo de la lista desplegable'); return; }
+    draftItems.push({ id: uid(), desc: p.name, qty: 1, price: p.price, disc: 0, code: p.code||'', brand: p.brand||'', unit: p.unit||'' });
+    input.value = '';
+    renderItemsTable();
+  });
+  main.querySelector('#q-add-manual').addEventListener('click', ()=>{
+    draftItems.push({ id: uid(), desc: '', qty: 1, price: 0, disc: 0, unit: '' });
+    renderItemsTable();
+  });
+  main.querySelector('#q-global-disc').addEventListener('input', recalcTotals);
+  main.querySelector('#q-tax').addEventListener('input', recalcTotals);
+
+  const newProductBox = main.querySelector('#q-new-product-box');
+  main.querySelector('#q-toggle-new-product').addEventListener('click', ()=>{
+    newProductBox.style.display = newProductBox.style.display==='none' ? 'block' : 'none';
+    if(newProductBox.style.display==='block') main.querySelector('#qnp-name').focus();
+  });
+  main.querySelector('#qnp-cancel').addEventListener('click', ()=>{
+    newProductBox.style.display = 'none';
+  });
+  main.querySelector('#qnp-save').addEventListener('click', async ()=>{
+    const name = main.querySelector('#qnp-name').value.trim();
+    const price = parseFloat(main.querySelector('#qnp-price').value);
+    if(!name || isNaN(price)){ toast('Completa al menos el nombre y el precio'); return; }
+    const duplicate = state.products.find(p => p.name.trim().toLowerCase() === name.toLowerCase());
+    if(duplicate){
+      toast('Ya existe "' + duplicate.name + '" en tu catálogo — lo agrego directo a la cotización.');
+      draftItems.push({ id: uid(), desc: duplicate.name, qty: 1, price: duplicate.price, disc: 0, code: duplicate.code||'', brand: duplicate.brand||'', unit: duplicate.unit||'' });
+      renderItemsTable();
+      newProductBox.style.display = 'none';
+      return;
+    }
+    const unit = main.querySelector('#qnp-unit').value.trim();
+    const brand = main.querySelector('#qnp-brand').value.trim();
+    const code = main.querySelector('#qnp-code').value.trim();
+    const currency = main.querySelector('#qnp-currency').value;
+    const kardex = `${state.settings.kardexPrefix}-${String(state.settings.kardexNextNumber).padStart(4,'0')}`;
+    state.products.push({ id: uid(), name, unit, brand, code, kardex, cost:null, marginPct:null, price, currency, desc:'' });
+    state.settings.kardexNextNumber += 1;
+    await saveProducts(); await saveSettings();
+    draftItems.push({ id: uid(), desc: name, qty: 1, price, disc: 0, code, brand, unit });
+    renderItemsTable();
+    newProductBox.style.display = 'none';
+    ['qnp-name','qnp-unit','qnp-price','qnp-brand','qnp-code'].forEach(id=>{ main.querySelector('#'+id).value = ''; });
+    toast('Producto creado y agregado a la cotización');
+  });
+
+  renderItemsTable();
+
+  main.querySelector('#q-pdf').addEventListener('click', async ()=>{
+    const data = collectQuoteDraft();
+    if(!data) return;
+    const tempNumber = (editingQuote ? editingQuote.number : null) || `${state.settings.quotePrefix}-${String(state.settings.nextNumber).padStart(4,'0')}-borrador`;
+    await downloadQuotePDF({ ...data, number: tempNumber, date: editingQuote ? editingQuote.date : new Date().toISOString() });
+  });
+  main.querySelector('#q-preview').addEventListener('click', ()=>{
+    const data = collectQuoteDraft();
+    if(!data) return;
+    showDocPreviewModal({ ...data, number: editingQuote?editingQuote.number:'BORRADOR', date: editingQuote?editingQuote.date:new Date().toISOString() }, 'cotizacion');
+  });
+  const cancelEditBtn = main.querySelector('#q-cancel-edit');
+  if(cancelEditBtn) cancelEditBtn.addEventListener('click', ()=>{
+    editingQuoteId = null; loadedEditingQuoteId = null; draftItems = []; draftClientId = null;
+    state.tab = 'history'; render();
+  });
+  main.querySelector('#q-save').addEventListener('click', async ()=>{
+    const data = collectQuoteDraft();
+    if(!data) return;
+    if(editingQuote){
+      const idx = state.quotes.findIndex(x=>x.id===editingQuoteId);
+      if(idx>-1) state.quotes[idx] = { ...editingQuote, ...data };
+      await saveQuotes();
+      toast('Cotización ' + editingQuote.number + ' actualizada');
+      editingQuoteId = null; loadedEditingQuoteId = null;
+    } else {
+      const s2 = state.settings;
+      const number = `${s2.quotePrefix}-${String(s2.nextNumber).padStart(4,'0')}`;
+      const quote = { id: uid(), number, date: new Date().toISOString(), ...data };
+      state.quotes.unshift(quote);
+      s2.nextNumber += 1;
+      await saveQuotes(); await saveSettings();
+      toast('Cotización ' + number + ' guardada');
+    }
+    draftItems = []; draftClientId = null; window._quoteDuplicateSource = null;
+    state.tab = 'history';
+    render();
+  });
+}
+
+function renderItemsTable(){
+  const body = document.getElementById('q-items-body');
+  if(!body) return;
+  if(draftItems.length===0){
+    body.innerHTML = `<tr><td colspan="8" class="empty">Sin ítems aún. Agrega desde el catálogo o crea uno libre.</td></tr>`;
+  } else {
+    body.innerHTML = draftItems.map(it=>`
+      <tr class="line-item-row" data-id="${it.id}">
+        <td><input type="text" class="it-desc" value="${escAttr(it.desc)}" placeholder="Descripción del ítem"></td>
+        <td><input type="number" class="it-qty" value="${it.qty}" min="0" step="1"></td>
+        <td><input type="text" class="it-unit" value="${escAttr(it.unit||'')}" placeholder="und."></td>
+        <td><input type="number" class="it-price" value="${it.price}" min="0" step="0.01"></td>
+        <td class="mono it-price-tax" style="text-align:right;padding-right:4px;">0.00</td>
+        <td><input type="number" class="it-disc" value="${it.disc}" min="0" max="100" step="1"></td>
+        <td class="mono it-subtotal" style="text-align:right;padding-right:4px;">0.00</td>
+        <td><button class="icon-btn it-del">✕</button></td>
+      </tr>`).join('');
+  }
+  body.querySelectorAll('.line-item-row').forEach(row=>{
+    const id = row.dataset.id;
+    const item = draftItems.find(x=>x.id===id);
+    row.querySelector('.it-desc').addEventListener('input', e=>{ item.desc=e.target.value; });
+    row.querySelector('.it-qty').addEventListener('input', e=>{ item.qty=parseFloat(e.target.value)||0; recalcTotals(); });
+    row.querySelector('.it-unit').addEventListener('input', e=>{ item.unit=e.target.value; });
+    row.querySelector('.it-price').addEventListener('input', e=>{ item.price=parseFloat(e.target.value)||0; recalcTotals(); });
+    row.querySelector('.it-disc').addEventListener('input', e=>{ item.disc=parseFloat(e.target.value)||0; recalcTotals(); });
+    row.querySelector('.it-del').addEventListener('click', ()=>{ draftItems = draftItems.filter(x=>x.id!==id); renderItemsTable(); });
+  });
+  recalcTotals();
+}
+
+function computeItemSubtotal(it){
+  const base = (it.qty||0) * (it.price||0);
+  const discAmt = base * ((it.disc||0)/100);
+  return base - discAmt;
+}
+
+function recalcTotals(){
+  const body = document.getElementById('q-items-body');
+  if(!body) return;
+  const taxEl0 = document.getElementById('q-tax');
+  const taxPct0 = taxEl0 ? (parseFloat(taxEl0.value)||0) : 0;
+  let subtotal = 0;
+  body.querySelectorAll('.line-item-row').forEach(row=>{
+    const id = row.dataset.id;
+    const item = draftItems.find(x=>x.id===id);
+    const sub = computeItemSubtotal(item);
+    subtotal += sub;
+    const cell = row.querySelector('.it-subtotal');
+    if(cell) cell.textContent = sub.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const priceTaxCell = row.querySelector('.it-price-tax');
+    if(priceTaxCell) priceTaxCell.textContent = ((item.price||0)*(1+taxPct0/100)).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  });
+  const globalDiscEl = document.getElementById('q-global-disc');
+  const taxEl = document.getElementById('q-tax');
+  const globalDisc = globalDiscEl ? (parseFloat(globalDiscEl.value)||0) : 0;
+  const taxPct = taxEl ? (parseFloat(taxEl.value)||0) : 0;
+  const afterDisc = subtotal * (1 - globalDisc/100);
+  const tax = afterDisc * (taxPct/100);
+  const total = afterDisc + tax;
+  const subEl = document.getElementById('q-subtotal');
+  const totEl = document.getElementById('q-total');
+  if(subEl) subEl.textContent = subtotal.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(totEl) totEl.textContent = total.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function collectQuoteDraft(){
+  if(draftItems.length===0){ toast('Agrega al menos un ítem'); return null; }
+  const currency = document.getElementById('q-currency').value;
+  const validity = parseInt(document.getElementById('q-validity').value)||15;
+  const globalDisc = parseFloat(document.getElementById('q-global-disc').value)||0;
+  const taxPct = parseFloat(document.getElementById('q-tax').value)||0;
+  const notes = document.getElementById('q-notes').value.trim();
+  const observaciones = document.getElementById('q-observaciones').value.trim();
+  const paymentCondition = document.getElementById('q-payment-condition').value;
+  const paymentType = paymentCondition === 'Contado' ? 'contado' : 'credito';
+
+  let client;
+  if(draftClientId){
+    client = state.clients.find(c=>c.id===draftClientId);
+  } else {
+    const name = document.getElementById('q-manual-name').value.trim();
+    if(!name){ toast('Ingresa el nombre del cliente'); return null; }
+    client = { name, doc: document.getElementById('q-manual-doc').value.trim(), email:'', phone:'', address:'' };
+  }
+
+  const subtotal = draftItems.reduce((a,it)=>a+computeItemSubtotal(it),0);
+  const afterDisc = subtotal * (1 - globalDisc/100);
+  const tax = afterDisc * (taxPct/100);
+  const total = afterDisc + tax;
+  const validUntil = new Date(Date.now() + validity*86400000).toISOString();
+
+  return { client, currency, items: JSON.parse(JSON.stringify(draftItems)), globalDisc, taxPct, subtotal, tax, total, notes, observaciones, paymentCondition, paymentType, validUntil, validityDays: validity };
+}
+
+/* ---------------- HISTORY ---------------- */
+function renderHistory(main){
+  main.innerHTML = `
+    <h1>Historial de cotizaciones</h1>
+    <div class="subtitle">Todas tus cotizaciones guardadas.</div>
+    <div class="card">
+      ${state.quotes.length===0 ? '<div class="empty">Aún no has guardado ninguna cotización.</div>' :
+      `<table><thead><tr><th>N°</th><th>Cliente</th><th>Fecha</th><th>Total</th><th></th></tr></thead><tbody>
+        ${state.quotes.map(q=>`
+          <tr>
+            <td class="mono">${q.number}</td>
+            <td>${esc(q.client.name)}</td>
+            <td>${new Date(q.date).toLocaleDateString('es-PE')}</td>
+            <td class="mono">${fmtMoney(q.total, q.currency)}</td>
+            <td class="row" style="gap:6px;">
+              <button class="icon-btn" data-edit="${q.id}">Editar</button>
+              <button class="icon-btn" data-duplicate="${q.id}">Duplicar</button>
+              <button class="icon-btn" data-view="${q.id}">Ver</button>
+              <button class="icon-btn" data-pdf="${q.id}">Descargar PDF</button>
+              <button class="icon-btn" data-del="${q.id}">Eliminar</button>
+            </td>
+          </tr>`).join('')}
+      </tbody></table>`}
+    </div>
+  `;
+  main.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', ()=>{
+    editingQuoteId = b.dataset.edit;
+    loadedEditingQuoteId = null;
+    state.tab = 'newquote';
+    render();
+  }));
+  main.querySelectorAll('[data-duplicate]').forEach(b=>b.addEventListener('click', ()=>{
+    duplicateFromQuoteId = b.dataset.duplicate;
+    editingQuoteId = null;
+    loadedEditingQuoteId = null;
+    state.tab = 'newquote';
+    render();
+    toast('Cotización copiada — cambia lo que necesites y guárdala como nueva');
+  }));
+  main.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click', ()=>{
+    const q = state.quotes.find(x=>x.id===b.dataset.view);
+    showDocPreviewModal(q, 'cotizacion');
+  }));
+  main.querySelectorAll('[data-pdf]').forEach(b=>b.addEventListener('click', async ()=>{
+    const q = state.quotes.find(x=>x.id===b.dataset.pdf);
+    await downloadQuotePDF(q);
+  }));
+  main.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.quotes = state.quotes.filter(x=>x.id!==b.dataset.del);
+    await saveQuotes(); render();
+  }));
+}
+
+/* ---------------- PURCHASE ORDERS ---------------- */
+let draftPOItems = [];
+let draftSupplierId = null;
+let editingPOId = null;
+let loadedEditingPOId = null;
+let duplicateFromPOId = null;
+let poFilterSupplier = '';
+let poFilterStatus = 'todos';
+const PO_STATUSES = ['Pendiente','Enviada','Recibida','Cancelada'];
+
+function renderPurchaseOrders(main){
+  const s = state.settings;
+  const editingPO = editingPOId ? state.purchaseOrders.find(x=>x.id===editingPOId) : null;
+
+  if(editingPO && loadedEditingPOId !== editingPOId){
+    draftPOItems = JSON.parse(JSON.stringify(editingPO.items));
+    const matchedSupplier = state.suppliers.find(sp => (editingPO.client.doc && sp.doc===editingPO.client.doc) || sp.name===editingPO.client.name);
+    draftSupplierId = matchedSupplier ? matchedSupplier.id : null;
+    loadedEditingPOId = editingPOId;
+  }
+  if(!editingPOId) loadedEditingPOId = null;
+
+  if(duplicateFromPOId){
+    const source = state.purchaseOrders.find(x=>x.id===duplicateFromPOId);
+    if(source){
+      draftPOItems = JSON.parse(JSON.stringify(source.items));
+      const matchedSupplier = state.suppliers.find(sp => (source.client.doc && sp.doc===source.client.doc) || sp.name===source.client.name);
+      draftSupplierId = matchedSupplier ? matchedSupplier.id : null;
+    }
+    duplicateFromPOId = null;
+    window._poDuplicateSource = source || null;
+  }
+  const prefillPO = editingPO || window._poDuplicateSource || null;
+
+  main.innerHTML = `
+    <h1>${editingPO ? 'Editar orden de compra ' + editingPO.number : 'Órdenes de compra'}</h1>
+    <div class="subtitle">${window._poDuplicateSource ? 'Copiada de ' + window._poDuplicateSource.number + ' — cambia lo que necesites y guárdala como nueva.' : 'Genera una orden de compra para tus proveedores, con seguimiento de estado.'}</div>
+
+    <div class="card">
+      <h2>${editingPO ? 'Editar orden de compra' : 'Nueva orden de compra'}</h2>
+      <div class="grid3">
+        <div class="field">
+          <label>Proveedor (busca por nombre o RUC)</label>
+          <input id="po-supplier-input" type="text" list="po-supplier-list" placeholder="Escribe nombre o RUC…"
+            value="${draftSupplierId ? escAttr((state.suppliers.find(sp=>sp.id===draftSupplierId)||{}).name || '') : (prefillPO?escAttr(prefillPO.client.name):'')}">
+          <datalist id="po-supplier-list">
+            ${state.suppliers.map(sp=>`<option data-id="${sp.id}" value="${escAttr(sp.name)}${sp.doc?' — '+escAttr(sp.doc):''}"></option>`).join('')}
+          </datalist>
+        </div>
+        <div class="field"><label>Estado</label>
+          <select id="po-status">${PO_STATUSES.map(st=>`<option value="${st}" ${(editingPO?editingPO.status:'Pendiente')===st?'selected':''}>${st}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Entrega esperada (opcional)</label><input id="po-delivery" type="date" value="${prefillPO&&prefillPO.expectedDelivery?prefillPO.expectedDelivery.slice(0,10):''}"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ítems a comprar</h2>
+      <div class="grid3" style="margin-bottom:12px;">
+        <div class="field" style="grid-column: span 2;">
+          <label>Agregar desde catálogo (usa el costo registrado)</label>
+          <input id="po-catalog-input" type="text" list="po-catalog-list" placeholder="Escribe el nombre del producto…">
+          <datalist id="po-catalog-list">
+            ${state.products.map(p=>`<option value="${escAttr(p.name)} (${fmtMoney(p.cost||p.price,p.currency)})"></option>`).join('')}
+          </datalist>
+        </div>
+        <div class="field" style="align-self:end;">
+          <button class="btn btn-ghost" id="po-add-catalog" style="width:100%;">+ Insertar del catálogo</button>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="po-add-manual">+ Agregar ítem libre</button>
+
+      <table style="margin-top:16px;">
+        <thead><tr><th>Descripción</th><th style="width:70px;">Cant.</th><th style="width:110px;">Costo unit.</th><th style="width:100px;">Subtotal</th><th></th></tr></thead>
+        <tbody id="po-items-body"></tbody>
+      </table>
+
+      <div class="totals-box">
+        <table>
+          <tr><td>Subtotal</td><td class="mono" style="text-align:right;" id="po-subtotal">0.00</td></tr>
+          <tr><td>IGV / Impuesto (%)</td><td style="text-align:right;"><input id="po-tax" type="number" value="${prefillPO?prefillPO.taxPct:0}" style="width:80px;text-align:right;"></td></tr>
+          <tr class="grand"><td>Total</td><td class="mono" style="text-align:right;" id="po-total">0.00</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Notas para el proveedor (opcional)</h2>
+      <textarea id="po-notes" placeholder="Condiciones de entrega, forma de pago acordada, etc.">${prefillPO?esc(prefillPO.notes||''):''}</textarea>
+    </div>
+
+    <div class="row" style="justify-content:flex-end;gap:12px;">
+      ${editingPO ? '<button class="btn btn-ghost" id="po-cancel-edit" type="button">Cancelar edición</button>' : ''}
+      <button class="btn btn-ghost" id="po-preview">Vista previa</button>
+      <button class="btn btn-ghost" id="po-pdf">Descargar PDF</button>
+      <button class="btn btn-accent" id="po-save">${editingPO ? 'Guardar cambios' : 'Guardar orden de compra'}</button>
+    </div>
+
+    <div class="card" style="margin-top:24px;">
+      <h2>Historial de órdenes (${state.purchaseOrders.length})</h2>
+      <div class="grid3" style="margin-bottom:14px;">
+        <div class="field"><label>Buscar por proveedor</label><input id="po-filter-supplier" type="text" placeholder="Nombre del proveedor…" value="${escAttr(poFilterSupplier)}"></div>
+        <div class="field"><label>Estado</label>
+          <select id="po-filter-status">
+            <option value="todos">Todos</option>
+            ${PO_STATUSES.map(st=>`<option value="${st}" ${poFilterStatus===st?'selected':''}>${st}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="align-self:end;"><button class="btn btn-ghost btn-sm" id="po-export" type="button" style="width:100%;">Exportar a Excel</button></div>
+      </div>
+      <div id="po-history-wrap"></div>
+    </div>
+  `;
+
+  main.querySelector('#po-supplier-input').addEventListener('input', (e)=>{
+    const typed = e.target.value.trim();
+    const found = state.suppliers.find(sp=>{
+      const combo = `${sp.name}${sp.doc?' — '+sp.doc:''}`;
+      return combo === typed || (sp.doc && sp.doc === typed) || sp.name === typed;
+    });
+    draftSupplierId = found ? found.id : null;
+  });
+
+  main.querySelector('#po-add-catalog').addEventListener('click', ()=>{
+    const input = main.querySelector('#po-catalog-input');
+    const typed = input.value.trim();
+    if(!typed){ toast('Escribe o elige un producto de la lista'); return; }
+    let p = state.products.find(x=>`${x.name} (${fmtMoney(x.cost||x.price,x.currency)})` === typed);
+    if(!p) p = state.products.find(x=>x.name === typed);
+    if(!p){
+      const matches = state.products.filter(x=>x.name.toLowerCase().includes(typed.toLowerCase()));
+      if(matches.length===1) p = matches[0];
+    }
+    if(!p){ toast('No encontré ese producto; elígelo de la lista desplegable'); return; }
+    draftPOItems.push({ id: uid(), desc: p.name, qty: 1, price: p.cost || p.price || 0, code: p.code||'', brand: p.brand||'' });
+    input.value = '';
+    poRenderItemsTable();
+  });
+  main.querySelector('#po-add-manual').addEventListener('click', ()=>{
+    draftPOItems.push({ id: uid(), desc: '', qty: 1, price: 0 });
+    poRenderItemsTable();
+  });
+  main.querySelector('#po-tax').addEventListener('input', poRecalcTotals);
+
+  poRenderItemsTable();
+
+  main.querySelector('#po-preview').addEventListener('click', ()=>{
+    const data = collectPODraft();
+    if(!data) return;
+    showDocPreviewModal({ ...data, number: editingPO?editingPO.number:'BORRADOR', date: editingPO?editingPO.date:new Date().toISOString() }, 'ordencompra');
+  });
+  main.querySelector('#po-pdf').addEventListener('click', async ()=>{
+    const data = collectPODraft();
+    if(!data) return;
+    await downloadQuotePDF({ ...data, number: (editingPO?editingPO.number:`${s.poPrefix}-borrador`), date: editingPO?editingPO.date:new Date().toISOString() }, 'ordencompra');
+  });
+  const poCancelBtn = main.querySelector('#po-cancel-edit');
+  if(poCancelBtn) poCancelBtn.addEventListener('click', ()=>{
+    editingPOId = null; loadedEditingPOId = null; draftPOItems = []; draftSupplierId = null;
+    render();
+  });
+  main.querySelector('#po-save').addEventListener('click', async ()=>{
+    const data = collectPODraft();
+    if(!data) return;
+    if(editingPO){
+      const idx = state.purchaseOrders.findIndex(x=>x.id===editingPOId);
+      if(idx>-1) state.purchaseOrders[idx] = { ...editingPO, ...data };
+      await savePurchaseOrders();
+      toast('Orden de compra ' + editingPO.number + ' actualizada');
+      editingPOId = null; loadedEditingPOId = null;
+    } else {
+      const number = `${s.poPrefix}-${String(s.poNextNumber).padStart(4,'0')}`;
+      const po = { id: uid(), number, date: new Date().toISOString(), ...data };
+      state.purchaseOrders.unshift(po);
+      s.poNextNumber += 1;
+      await saveSettings();
+      toast('Orden de compra ' + number + ' guardada');
+    }
+    await savePurchaseOrders();
+    draftPOItems = []; draftSupplierId = null; window._poDuplicateSource = null;
+    render();
+  });
+
+  main.querySelector('#po-filter-supplier').addEventListener('input', (e)=>{ poFilterSupplier = e.target.value; poRenderHistory(); });
+  main.querySelector('#po-filter-status').addEventListener('change', (e)=>{ poFilterStatus = e.target.value; poRenderHistory(); });
+  main.querySelector('#po-export').addEventListener('click', ()=>{
+    const filtered = state.purchaseOrders.filter(matchesPOFilters);
+    if(filtered.length===0){ toast('No hay órdenes para exportar con estos filtros'); return; }
+    const rows = filtered.map(po=>({
+      'N°': po.number, 'Proveedor': po.client.name, 'RUC': po.client.doc||'',
+      'Fecha': new Date(po.date).toLocaleDateString('es-PE'), 'Estado': po.status,
+      'Entrega esperada': po.expectedDelivery ? new Date(po.expectedDelivery).toLocaleDateString('es-PE') : '',
+      'Moneda': po.currency, 'Total': po.total,
+    }));
+    exportToExcel(rows, `ordenes-compra-${new Date().toISOString().slice(0,10)}.xlsx`, 'Órdenes de compra');
+  });
+
+  poRenderHistory();
+}
+
+function poRenderItemsTable(){
+  const body = document.getElementById('po-items-body');
+  if(!body) return;
+  if(draftPOItems.length===0){
+    body.innerHTML = `<tr><td colspan="5" class="empty">Sin ítems aún. Agrega desde el catálogo o crea uno libre.</td></tr>`;
+  } else {
+    body.innerHTML = draftPOItems.map(it=>`
+      <tr class="line-item-row" data-id="${it.id}">
+        <td><input type="text" class="it-desc" value="${escAttr(it.desc)}" placeholder="Descripción del ítem"></td>
+        <td><input type="number" class="it-qty" value="${it.qty}" min="0" step="1"></td>
+        <td><input type="number" class="it-price" value="${it.price}" min="0" step="0.01"></td>
+        <td class="mono it-subtotal" style="text-align:right;padding-right:4px;">0.00</td>
+        <td><button class="icon-btn it-del">✕</button></td>
+      </tr>`).join('');
+  }
+  body.querySelectorAll('.line-item-row').forEach(row=>{
+    const id = row.dataset.id;
+    const item = draftPOItems.find(x=>x.id===id);
+    row.querySelector('.it-desc').addEventListener('input', e=>{ item.desc=e.target.value; });
+    row.querySelector('.it-qty').addEventListener('input', e=>{ item.qty=parseFloat(e.target.value)||0; poRecalcTotals(); });
+    row.querySelector('.it-price').addEventListener('input', e=>{ item.price=parseFloat(e.target.value)||0; poRecalcTotals(); });
+    row.querySelector('.it-del').addEventListener('click', ()=>{ draftPOItems = draftPOItems.filter(x=>x.id!==id); poRenderItemsTable(); });
+  });
+  poRecalcTotals();
+}
+
+function poRecalcTotals(){
+  const body = document.getElementById('po-items-body');
+  if(!body) return;
+  let subtotal = 0;
+  body.querySelectorAll('.line-item-row').forEach(row=>{
+    const id = row.dataset.id;
+    const item = draftPOItems.find(x=>x.id===id);
+    const sub = (item.qty||0)*(item.price||0);
+    subtotal += sub;
+    const cell = row.querySelector('.it-subtotal');
+    if(cell) cell.textContent = sub.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  });
+  const taxEl = document.getElementById('po-tax');
+  const taxPct = taxEl ? (parseFloat(taxEl.value)||0) : 0;
+  const tax = subtotal*(taxPct/100);
+  const total = subtotal+tax;
+  const subEl = document.getElementById('po-subtotal');
+  const totEl = document.getElementById('po-total');
+  if(subEl) subEl.textContent = subtotal.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(totEl) totEl.textContent = total.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function collectPODraft(){
+  if(draftPOItems.length===0){ toast('Agrega al menos un ítem'); return null; }
+  let supplier;
+  if(draftSupplierId){
+    supplier = state.suppliers.find(sp=>sp.id===draftSupplierId);
+  } else {
+    const typed = document.getElementById('po-supplier-input').value.trim();
+    if(!typed){ toast('Selecciona o escribe un proveedor'); return null; }
+    supplier = { name: typed, doc:'', email:'', phone:'', address:'' };
+  }
+  const items = draftPOItems.map(it=>({ ...it, disc:0 }));
+  const subtotal = items.reduce((a,it)=>a+it.qty*it.price,0);
+  const taxPct = parseFloat(document.getElementById('po-tax').value)||0;
+  const tax = subtotal*(taxPct/100);
+  const total = subtotal+tax;
+  const status = document.getElementById('po-status').value;
+  const deliveryVal = document.getElementById('po-delivery').value;
+  const notes = document.getElementById('po-notes').value.trim();
+
+  return {
+    client: { name: supplier.name, doc: supplier.doc||'', address: supplier.address||'', email: supplier.email||'', phone: supplier.phone||'' },
+    currency: state.settings.defaultCurrency, items, globalDisc:0, taxPct, subtotal, tax, total,
+    notes, status, expectedDelivery: deliveryVal || null,
+  };
+}
+
+function matchesPOFilters(po){
+  if(poFilterSupplier && !(po.client.name||'').toLowerCase().includes(poFilterSupplier.toLowerCase())) return false;
+  if(poFilterStatus !== 'todos' && po.status !== poFilterStatus) return false;
+  return true;
+}
+
+function poRenderHistory(){
+  const wrap = document.getElementById('po-history-wrap');
+  if(!wrap) return;
+  const filtered = state.purchaseOrders.filter(matchesPOFilters);
+  if(state.purchaseOrders.length===0){
+    wrap.innerHTML = '<div class="empty">Aún no has creado ninguna orden de compra.</div>';
+    return;
+  }
+  if(filtered.length===0){
+    wrap.innerHTML = '<div class="empty">Ninguna orden coincide con estos filtros.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>N°</th><th>Proveedor</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${filtered.map(po=>`
+      <tr data-id="${po.id}">
+        <td class="mono">${po.number}</td>
+        <td>${esc(po.client.name)}</td>
+        <td>${new Date(po.date).toLocaleDateString('es-PE')}</td>
+        <td class="mono">${fmtMoney(po.total, po.currency)}</td>
+        <td><select class="po-status-sel" style="padding:4px 6px;font-size:12px;">${PO_STATUSES.map(st=>`<option value="${st}" ${po.status===st?'selected':''}>${st}</option>`).join('')}</select></td>
+        <td class="row" style="gap:6px;">
+          <button class="icon-btn" data-edit="${po.id}">Editar</button>
+          <button class="icon-btn" data-duplicate="${po.id}">Duplicar</button>
+          <button class="icon-btn" data-view="${po.id}">Ver</button>
+          <button class="icon-btn" data-pdf="${po.id}">PDF</button>
+          <button class="icon-btn" data-del="${po.id}">Eliminar</button>
+        </td>
+      </tr>`).join('')}
+  </tbody></table>`;
+
+  wrap.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', ()=>{
+    editingPOId = b.dataset.edit;
+    loadedEditingPOId = null;
+    render();
+    main.querySelector('.card').scrollIntoView({behavior:'smooth'});
+  }));
+  wrap.querySelectorAll('[data-duplicate]').forEach(b=>b.addEventListener('click', ()=>{
+    duplicateFromPOId = b.dataset.duplicate;
+    editingPOId = null;
+    loadedEditingPOId = null;
+    render();
+    toast('Orden de compra copiada — cambia lo que necesites y guárdala como nueva');
+    main.querySelector('.card').scrollIntoView({behavior:'smooth'});
+  }));
+  wrap.querySelectorAll('.po-status-sel').forEach(sel=>{
+    const id = sel.closest('tr').dataset.id;
+    sel.addEventListener('change', async (e)=>{
+      const po = state.purchaseOrders.find(x=>x.id===id);
+      po.status = e.target.value;
+      await savePurchaseOrders();
+    });
+  });
+  wrap.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click', ()=>{
+    const po = state.purchaseOrders.find(x=>x.id===b.dataset.view);
+    showDocPreviewModal(po, 'ordencompra');
+  }));
+  wrap.querySelectorAll('[data-pdf]').forEach(b=>b.addEventListener('click', async ()=>{
+    const po = state.purchaseOrders.find(x=>x.id===b.dataset.pdf);
+    await downloadQuotePDF(po, 'ordencompra');
+  }));
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.purchaseOrders = state.purchaseOrders.filter(x=>x.id!==b.dataset.del);
+    await savePurchaseOrders(); poRenderHistory();
+  }));
+}
+
+/* ---------------- TEMPLATE / SETTINGS ---------------- */
+function renderTemplate(main){
+  const s = state.settings;
+  main.innerHTML = `
+    <h1>Personalizar plantilla</h1>
+    <div class="subtitle">Así de único se verá tu documento de cotización: tu marca, tus colores, tus términos.</div>
+    <div class="split">
+      <div>
+        <div class="card">
+          <h2>Datos del negocio</h2>
+          <div class="field"><label>Nombre del negocio</label><input id="s-name" type="text" value="${escAttr(s.businessName)}"></div>
+          <div class="grid">
+            <div class="field"><label>RUC / ID fiscal</label><input id="s-taxid" type="text" value="${escAttr(s.taxId)}"></div>
+            <div class="field"><label>Teléfono</label><input id="s-phone" type="text" value="${escAttr(s.phone)}"></div>
+            <div class="field"><label>Correo</label><input id="s-email" type="text" value="${escAttr(s.email)}"></div>
+            <div class="field"><label>Dirección</label><input id="s-address" type="text" value="${escAttr(s.address)}"></div>
+          </div>
+          <div class="field">
+            <label>Logo</label>
+            <div class="row">
+              <img class="logo-preview" id="s-logo-preview" src="${s.logo || ''}" style="${s.logo?'':'display:none;'}">
+              <input type="file" id="s-logo-file" accept="image/*">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Estilo del documento</h2>
+          <div class="row" style="gap:24px;">
+            <div class="field"><label>Color primario</label><input id="s-primary" type="color" value="${s.primaryColor}"></div>
+            <div class="field"><label>Color de acento</label><input id="s-accent" type="color" value="${s.accentColor}"></div>
+          </div>
+          <div class="field"><label>Prefijo de numeración</label><input id="s-prefix" type="text" value="${escAttr(s.quotePrefix)}" style="width:120px;"></div>
+          <div class="field"><label>Próximo número</label><input id="s-nextnum" type="number" value="${s.nextNumber}" style="width:120px;"></div>
+          <div class="field"><label>Moneda por defecto</label>
+            <select id="s-currency" style="width:160px;">
+              ${['PEN','USD','EUR','MXN','COP','CLP','OTRA'].map(c=>`<option value="${c}" ${c===s.defaultCurrency?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>IGV / impuesto por defecto (%)</label><input id="s-taxpct" type="number" value="${s.defaultTaxPct}" style="width:120px;"></div>
+          <div class="field">
+            <label>Formato de precios en la cotización</label>
+            <select id="s-pricemode" style="max-width:320px;">
+              <option value="withoutTax" ${s.priceDisplayMode==='withoutTax'?'selected':''}>Solo precio sin IGV (IGV se detalla aparte en el total)</option>
+              <option value="withTax" ${s.priceDisplayMode==='withTax'?'selected':''}>Solo precio con IGV incluido</option>
+              <option value="both" ${s.priceDisplayMode==='both'?'selected':''}>Mostrar ambos precios por ítem (sin y con IGV)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Estilo visual del documento</label>
+            <select id="s-templatestyle" style="max-width:320px;">
+              <option value="clasico" ${s.templateStyle==='clasico'?'selected':''}>Clásico (sello circular, encabezado con color)</option>
+              <option value="moderno" ${s.templateStyle==='moderno'?'selected':''}>Moderno (barra lateral, minimalista)</option>
+              <option value="compacto" ${s.templateStyle==='compacto'?'selected':''}>Compacto / Ejecutivo (banner sólido, grilla densa)</option>
+              <option value="oficial" ${s.templateStyle==='oficial'?'selected':''}>Oficial / Documentario (recuadros, estilo comprobante)</option>
+            </select>
+            <p class="muted" style="margin:6px 0 0;">Aplica a cotizaciones, facturas, boletas, notas y guías por igual.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Textos del documento</h2>
+          <div class="field"><label>Términos y condiciones por defecto</label><textarea id="s-terms">${esc(s.terms)}</textarea></div>
+          <div class="field"><label>Mensaje de pie de página</label><input id="s-footer" type="text" value="${escAttr(s.footerText)}"></div>
+        </div>
+
+        <div class="card">
+          <h2>Cuentas bancarias</h2>
+          <p class="muted" style="margin:0 0 14px;">Aparecerán al final de cada cotización para que tus clientes sepan dónde pagar.</p>
+          <div id="bank-accounts-list"></div>
+          <div class="grid" style="margin-top:10px;">
+            <div class="field"><label>Banco</label><input id="ba-bank" type="text" placeholder="Ej. BCP"></div>
+            <div class="field"><label>Moneda</label>
+              <select id="ba-currency">
+                ${['PEN','USD','EUR','MXN','COP','CLP','OTRA'].map(c=>`<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field"><label>N° de cuenta</label><input id="ba-account" type="text" placeholder="Ej. 191-1234567-0-12"></div>
+            <div class="field"><label>CCI (opcional)</label><input id="ba-cci" type="text" placeholder="Ej. 002-191-001234567012-34"></div>
+          </div>
+          <div class="field"><label>Titular (opcional)</label><input id="ba-holder" type="text" placeholder="Nombre del titular de la cuenta"></div>
+          <button class="btn btn-ghost btn-sm" id="ba-add" type="button">+ Agregar cuenta</button>
+        </div>
+
+        <div class="card">
+          <h2>Autocompletado de RUC / DNI</h2>
+          <p class="muted" style="margin:0 0 14px;">
+            Para autocompletar datos de clientes al escribir su RUC o DNI, necesitas un token gratuito de un servicio externo de consulta (por ejemplo
+            <a href="https://decolecta.com" target="_blank" rel="noopener">decolecta.com</a>, que da 1,000 consultas gratis al mes). Regístrate, copia tu token y pégalo aquí.
+            Ten en cuenta que este tipo de servicios está pensado para usarse desde un servidor, así que en algunos casos el navegador puede bloquear la consulta directa; si eso pasa, simplemente completa los datos a mano.
+          </p>
+          <div class="field"><label>Token de API</label><input id="s-lookup-token" type="text" value="${escAttr(s.lookupToken)}" placeholder="Pega aquí tu token"></div>
+        </div>
+
+        <button class="btn btn-primary" id="s-save">Guardar plantilla</button>
+
+        <div class="card" style="margin-top:20px;">
+          <h2>Respaldo de tus datos</h2>
+          <p class="muted" style="margin:0 0 14px;">Descarga un archivo con toda tu base de datos (clientes, productos, cotizaciones y plantilla) para guardarlo como backup en una carpeta de tu PC. Si algún día necesitas restaurarlo, usa el botón de abajo.</p>
+          <div class="row" style="gap:10px;">
+            <button class="btn btn-ghost" id="s-backup-download">Descargar backup completo (.json)</button>
+            <label class="btn btn-ghost" for="s-backup-file" style="cursor:pointer;">Restaurar backup</label>
+            <input type="file" id="s-backup-file" accept="application/json" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;">
+        <h2 style="font-family:'Inter',Arial,sans-serif;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:10px;">Vista previa en vivo</h2>
+        <div id="live-preview" style="transform:scale(0.62);transform-origin:top left;width:161%;"></div>
+      </div>
+    </div>
+  `;
+
+  const fileInput = main.querySelector('#s-logo-file');
+  fileInput.addEventListener('change', ()=>{
+    const file = fileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      s.logo = reader.result;
+      main.querySelector('#s-logo-preview').src = s.logo;
+      main.querySelector('#s-logo-preview').style.display = 'block';
+      updateLivePreview();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  ['s-name','s-taxid','s-phone','s-email','s-address','s-primary','s-accent','s-terms','s-footer','s-pricemode','s-templatestyle'].forEach(id=>{
+    main.querySelector('#'+id).addEventListener('input', updateLivePreview);
+  });
+
+  main.querySelector('#s-save').addEventListener('click', async ()=>{
+    s.businessName = main.querySelector('#s-name').value.trim() || 'Mi Empresa';
+    s.taxId = main.querySelector('#s-taxid').value.trim();
+    s.phone = main.querySelector('#s-phone').value.trim();
+    s.email = main.querySelector('#s-email').value.trim();
+    s.address = main.querySelector('#s-address').value.trim();
+    s.primaryColor = main.querySelector('#s-primary').value;
+    s.accentColor = main.querySelector('#s-accent').value;
+    s.quotePrefix = main.querySelector('#s-prefix').value.trim() || 'COT';
+    s.nextNumber = parseInt(main.querySelector('#s-nextnum').value)||1;
+    s.defaultCurrency = main.querySelector('#s-currency').value;
+    s.defaultTaxPct = parseFloat(main.querySelector('#s-taxpct').value)||0;
+    s.priceDisplayMode = main.querySelector('#s-pricemode').value;
+    s.templateStyle = main.querySelector('#s-templatestyle').value;
+    s.terms = main.querySelector('#s-terms').value;
+    s.footerText = main.querySelector('#s-footer').value;
+    s.lookupToken = main.querySelector('#s-lookup-token').value.trim();
+    await saveSettings();
+    toast('Plantilla guardada');
+  });
+
+  main.querySelector('#ba-add').addEventListener('click', async ()=>{
+    const bank = main.querySelector('#ba-bank').value.trim();
+    const account = main.querySelector('#ba-account').value.trim();
+    if(!bank || !account){ toast('Completa al menos banco y número de cuenta'); return; }
+    s.bankAccounts.push({
+      id: uid(),
+      bank,
+      currency: main.querySelector('#ba-currency').value,
+      account,
+      cci: main.querySelector('#ba-cci').value.trim(),
+      holder: main.querySelector('#ba-holder').value.trim(),
+    });
+    await saveSettings();
+    renderBankAccountsList();
+    main.querySelector('#ba-bank').value = '';
+    main.querySelector('#ba-account').value = '';
+    main.querySelector('#ba-cci').value = '';
+    main.querySelector('#ba-holder').value = '';
+    updateLivePreview();
+    toast('Cuenta agregada');
+  });
+  renderBankAccountsList();
+
+  main.querySelector('#s-backup-download').addEventListener('click', downloadFullBackup);
+  main.querySelector('#s-backup-file').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    restoreFullBackup(file);
+  });
+
+  updateLivePreview();
+}
+
+function downloadFullBackup(){
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    clients: state.clients,
+    suppliers: state.suppliers,
+    products: state.products,
+    quotes: state.quotes,
+    invoices: state.invoices,
+    purchaseOrders: state.purchaseOrders,
+    settings: state.settings,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `cotizador-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Backup descargado. Guárdalo en tu carpeta de respaldo.');
+}
+
+async function restoreFullBackup(file){
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!confirm('Esto reemplazará tus datos actuales (clientes, productos, cotizaciones y plantilla) con los del backup. ¿Continuar?')) return;
+    state.clients = Array.isArray(data.clients) ? data.clients : [];
+    state.suppliers = Array.isArray(data.suppliers) ? data.suppliers : [];
+    state.products = Array.isArray(data.products) ? data.products : [];
+    state.quotes = Array.isArray(data.quotes) ? data.quotes : [];
+    state.invoices = Array.isArray(data.invoices) ? data.invoices : [];
+    state.purchaseOrders = Array.isArray(data.purchaseOrders) ? data.purchaseOrders : [];
+    state.settings = data.settings ? { ...DEFAULT_SETTINGS, ...data.settings } : { ...DEFAULT_SETTINGS };
+    await saveClients(); await saveSuppliers(); await saveProducts(); await saveQuotes(); await saveInvoices(); await savePurchaseOrders(); await saveSettings();
+    toast('Backup restaurado correctamente');
+    render();
+  }catch(e){
+    toast('El archivo de backup no es válido');
+  }
+}
+
+function renderBankAccountsList(){
+  const wrap = document.getElementById('bank-accounts-list');
+  if(!wrap) return;
+  const accounts = state.settings.bankAccounts || [];
+  if(accounts.length===0){
+    wrap.innerHTML = '<div class="muted" style="padding:6px 0;">Aún no agregas cuentas bancarias.</div>';
+    return;
+  }
+  wrap.innerHTML = accounts.map(a=>`
+    <div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:7px;padding:8px 12px;margin-bottom:8px;">
+      <div style="font-size:13px;">
+        <strong>${esc(a.bank)}</strong> (${esc(a.currency)}) — <span class="mono">${esc(a.account)}</span>
+        ${a.cci?`<div class="muted">CCI: ${esc(a.cci)}</div>`:''}
+        ${a.holder?`<div class="muted">Titular: ${esc(a.holder)}</div>`:''}
+      </div>
+      <button class="icon-btn" data-ba-del="${a.id}">Eliminar</button>
+    </div>`).join('');
+  wrap.querySelectorAll('[data-ba-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    state.settings.bankAccounts = (state.settings.bankAccounts||[]).filter(a=>a.id!==b.dataset.baDel);
+    await saveSettings();
+    renderBankAccountsList();
+    updateLivePreview();
+  }));
+}
+
+function updateLivePreview(){
+  const main = document.getElementById('main');
+  const sample = {
+    number: (document.getElementById('s-prefix')?.value || 'COT') + '-0001',
+    date: new Date().toISOString(),
+    client: { name: 'Cliente de ejemplo S.A.C.', doc: '20123456789', email:'cliente@correo.com', phone:'999 999 999', address:'Av. Ejemplo 456' },
+    currency: document.getElementById('s-currency')?.value || 'USD',
+    items: [
+      { desc:'Producto o servicio de ejemplo', qty:2, price:150, disc:0 },
+      { desc:'Otro ítem de muestra', qty:1, price:80, disc:10 },
+    ],
+    globalDisc: 0,
+    taxPct: parseFloat(document.getElementById('s-taxpct')?.value)||18,
+    notes: '',
+    validUntil: new Date(Date.now()+15*86400000).toISOString(),
+  };
+  const subtotal = sample.items.reduce((a,it)=>a+computeItemSubtotal(it),0);
+  const tax = subtotal*(sample.taxPct/100);
+  sample.subtotal = subtotal; sample.tax = tax; sample.total = subtotal+tax;
+
+  const tempSettings = {
+    ...state.settings,
+    businessName: document.getElementById('s-name')?.value || state.settings.businessName,
+    taxId: document.getElementById('s-taxid')?.value ?? state.settings.taxId,
+    phone: document.getElementById('s-phone')?.value ?? state.settings.phone,
+    email: document.getElementById('s-email')?.value ?? state.settings.email,
+    address: document.getElementById('s-address')?.value ?? state.settings.address,
+    primaryColor: document.getElementById('s-primary')?.value || state.settings.primaryColor,
+    accentColor: document.getElementById('s-accent')?.value || state.settings.accentColor,
+    terms: document.getElementById('s-terms')?.value ?? state.settings.terms,
+    footerText: document.getElementById('s-footer')?.value ?? state.settings.footerText,
+    priceDisplayMode: document.getElementById('s-pricemode')?.value || state.settings.priceDisplayMode,
+    templateStyle: document.getElementById('s-templatestyle')?.value || state.settings.templateStyle,
+  };
+
+  const el = document.getElementById('live-preview');
+  if(el) el.innerHTML = buildDocHTML(sample, tempSettings);
+}
+
+/* ---------------- DOCUMENT BUILDER (shared by preview & print) ---------------- */
+function buildDocHTML(q, s, docType){
+  docType = docType || 'cotizacion';
+  const style = s.templateStyle || 'clasico';
+  const labels = {
+    cotizacion: { stamp: 'COTIZACIÓN', title: 'Cotización' },
+    ordencompra: { stamp: 'ORDEN DE COMPRA', title: 'Orden de Compra' },
+    factura: { stamp: 'FACTURA', title: 'Factura Electrónica' },
+    boleta: { stamp: 'BOLETA', title: 'Boleta Electrónica' },
+    notacredito: { stamp: 'N. CRÉDITO', title: 'Nota de Crédito Electrónica' },
+    notadebito: { stamp: 'N. DÉBITO', title: 'Nota de Débito Electrónica' },
+    guia: { stamp: 'GUÍA', title: 'Guía de Remisión Electrónica' },
+  };
+  const L = labels[docType] || labels.cotizacion;
+
+  const accounts = s.bankAccounts || [];
+  const bankBlock = (accounts.length && docType !== 'guia' && docType !== 'ordencompra') ? `
+    <div class="doc-notes" style="border-top:none;padding-top:0;margin-top:6px;">
+      <div class="p-label">Cuentas bancarias</div>
+      ${accounts.map(a=>`<div style="font-size:12px;color:#3C4E60;margin-bottom:4px;">
+        <strong>${esc(a.bank)}</strong> (${esc(a.currency)}) — ${esc(a.account)}${a.cci?' · CCI: '+esc(a.cci):''}${a.holder?' · Titular: '+esc(a.holder):''}
+      </div>`).join('')}
+    </div>` : '';
+
+  const validRow = (docType === 'cotizacion' && q.validUntil)
+    ? `<div class="doc-meta-row"><span>Válida hasta</span>&nbsp;&nbsp;${new Date(q.validUntil).toLocaleDateString('es-PE')}</div>`
+    : '';
+  const sourceRow = q.sourceFile ? `<div class="doc-meta-row"><span>Origen</span>&nbsp;&nbsp;XML SUNAT</div>` : '';
+  const refRow = q.refDoc ? `<div class="doc-meta-row"><span>Documento que modifica</span>&nbsp;&nbsp;${esc(q.refDoc)}</div>` : '';
+  const statusRow = (docType === 'ordencompra' && q.status) ? `<div class="doc-meta-row"><span>Estado</span>&nbsp;&nbsp;${esc(q.status)}</div>` : '';
+  const deliveryRow = (docType === 'ordencompra' && q.expectedDelivery) ? `<div class="doc-meta-row"><span>Entrega esperada</span>&nbsp;&nbsp;${new Date(q.expectedDelivery).toLocaleDateString('es-PE')}</div>` : '';
+  const orderRefRow = q.orderRef ? `<div class="doc-meta-row"><span>Orden de compra</span>&nbsp;&nbsp;${esc(q.orderRef)}</div>` : '';
+  const guidesRow = (q.attachedGuides && q.attachedGuides.length) ? `<div class="doc-meta-row"><span>Guía(s) anexada(s)</span>&nbsp;&nbsp;${q.attachedGuides.map(esc).join(', ')}</div>` : '';
+  const dueDateRow = (q.dueDate && (docType==='factura'||docType==='boleta')) ? `<div class="doc-meta-row"><span>Fecha de vencimiento</span>&nbsp;&nbsp;${new Date(q.dueDate).toLocaleDateString('es-PE')}</div>` : '';
+  const paymentConditionRow = q.paymentCondition ? `<div class="doc-meta-row"><span>Condición de pago</span>&nbsp;&nbsp;${esc(q.paymentCondition)}</div>` : '';
+
+  const head = `
+    <div class="doc-head">
+      <div class="doc-brand">
+        ${s.logo ? `<img src="${s.logo}">` : ''}
+        <div>
+          <div class="doc-brand-name">${esc(s.businessName)}</div>
+          <div class="doc-brand-meta">
+            ${s.taxId?esc(s.taxId)+'<br>':''}
+            ${s.address?esc(s.address)+'<br>':''}
+            ${[s.phone, s.email].filter(Boolean).map(esc).join(' · ')}
+          </div>
+        </div>
+      </div>
+      <div class="doc-title">
+        <div class="label">${L.title}</div>
+        <div class="num">${q.number}</div>
+        <div class="doc-meta-row"><span>Fecha</span>&nbsp;&nbsp;${new Date(q.date).toLocaleDateString('es-PE')}</div>
+        ${validRow}${refRow}${statusRow}${deliveryRow}${orderRefRow}${guidesRow}${dueDateRow}${paymentConditionRow}${sourceRow}
+      </div>
+    </div>`;
+
+  const parties = `
+    <div class="doc-parties">
+      <div>
+        <div class="p-label">${docType==='guia' ? 'Destinatario' : (docType==='ordencompra' ? 'Proveedor' : 'Cliente')}</div>
+        <div class="p-name">${esc(q.client.name)}</div>
+        ${q.client.doc?`<div class="p-line">${esc(q.client.doc)}</div>`:''}
+        ${q.client.address?`<div class="p-line">${esc(q.client.address)}</div>`:''}
+        ${[q.client.email,q.client.phone].filter(Boolean).length?`<div class="p-line">${[q.client.email,q.client.phone].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      </div>
+    </div>`;
+
+  /* --- Guía de Remisión: no monetary amounts, shows shipment info instead --- */
+  if(docType === 'guia'){
+    const itemsRows = q.items.map(it=>`
+      <tr><td>${esc(it.desc||'—')}</td><td>${it.qty} ${esc(it.unit||'UND')}</td></tr>`).join('');
+    const shipInfo = [
+      q.motivo ? ['Motivo de traslado', q.motivo] : null,
+      q.origin ? ['Punto de partida', q.origin] : null,
+      q.destination ? ['Punto de llegada', q.destination] : null,
+      q.transportDate ? ['Fecha de traslado', q.transportDate] : null,
+      q.carrier ? ['Transportista', q.carrier] : null,
+      q.plate ? ['Placa del vehículo', q.plate] : null,
+    ].filter(Boolean);
+    return `
+    <div class="doc doc--${style}" style="--doc-primary:${s.primaryColor};--doc-accent:${s.accentColor};">
+      <div class="stamp"><div class="stamp-inner"><div class="big">${esc((s.businessName||'').slice(0,2).toUpperCase())}</div><div class="small">${L.stamp}</div></div></div>
+      ${head}
+      ${parties}
+      ${shipInfo.length ? `
+      <div class="doc-parties" style="margin-top:-14px;">
+        <div>
+          <div class="p-label">Datos del traslado</div>
+          ${shipInfo.map(([k,v])=>`<div class="p-line"><strong>${esc(k)}:</strong> ${esc(v)}</div>`).join('')}
+        </div>
+      </div>` : ''}
+      <table>
+        <thead><tr><th>Descripción</th><th>Cantidad</th></tr></thead>
+        <tbody>${itemsRows}</tbody>
+      </table>
+      <div class="doc-notes">
+        <div>${esc(q.notes || s.terms)}</div>
+        <div style="margin-top:10px;">${esc(s.footerText)}</div>
+      </div>
+    </div>`;
+  }
+
+  /* --- Cotización / Factura / Boleta / NC / ND: with amounts --- */
+  const taxPct = q.taxPct || 0;
+  const mode = s.priceDisplayMode || 'both';
+  const hasCode = q.items.some(it=>it.code);
+  const hasUnit = q.items.some(it=>it.unit);
+  const hasBrand = q.items.some(it=>it.brand);
+  const hasModel = q.items.some(it=>it.model);
+  const itemsRows = q.items.map(it=>{
+    const priceNoTax = it.price||0;
+    const priceWithTax = priceNoTax * (1 + taxPct/100);
+    let priceCells = '';
+    if(mode === 'withoutTax') priceCells = `<td>${fmtMoney(priceNoTax, '')}</td>`;
+    else if(mode === 'withTax') priceCells = `<td>${fmtMoney(priceWithTax, '')}</td>`;
+    else priceCells = `<td>${fmtMoney(priceNoTax, '')}</td><td>${fmtMoney(priceWithTax, '')}</td>`;
+    return `
+    <tr>
+      ${hasCode?`<td>${esc(it.code||'—')}</td>`:''}
+      <td>${esc(it.desc||'—')}</td>
+      ${hasBrand?`<td>${esc(it.brand||'—')}</td>`:''}
+      ${hasModel?`<td>${esc(it.model||'—')}</td>`:''}
+      <td>${it.qty}</td>
+      ${hasUnit?`<td>${esc(it.unit||'—')}</td>`:''}
+      ${priceCells}
+      <td>${it.disc||0}%</td>
+      <td>${fmtMoney(computeItemSubtotal(it), '')}</td>
+    </tr>`;
+  }).join('');
+
+  let headerCells = '';
+  if(mode === 'withoutTax') headerCells = '<th>P. Unit. (sin IGV)</th>';
+  else if(mode === 'withTax') headerCells = '<th>P. Unit. (con IGV)</th>';
+  else headerCells = '<th>P. Unit. (s/IGV)</th><th>P. Unit. (c/IGV)</th>';
+
+  const installmentsBlock = (q.installments && q.installments.length) ? `
+    <div class="doc-notes" style="border-top:none;padding-top:0;">
+      <div class="p-label">Cuotas</div>
+      <table style="width:auto;min-width:260px;">
+        <thead><tr><th>Cuota</th><th>Vencimiento</th><th>Monto</th></tr></thead>
+        <tbody>${q.installments.map(ins=>`<tr><td>${esc(ins.label)}</td><td>${ins.dueDate?new Date(ins.dueDate).toLocaleDateString('es-PE'):'—'}</td><td>${fmtMoney(ins.amount, q.currency)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>` : '';
+
+  const amountWordsRow = q.amountInWords ? `<div style="margin-top:6px;font-size:12px;"><strong>Son:</strong> ${esc(q.amountInWords)}</div>` : '';
+  const observationsBlock = (q.observations && q.observations.length) ? `
+    <div class="doc-notes" style="border-top:none;padding-top:0;">
+      <div class="p-label">Información adicional</div>
+      ${q.observations.map(o=>`<div style="font-size:12px;color:#3C4E60;">${esc(o)}</div>`).join('')}
+    </div>` : '';
+  const manualObsBlock = q.observaciones ? `
+    <div class="doc-notes" style="border-top:none;padding-top:0;">
+      <div class="p-label">Observaciones</div>
+      <div style="font-size:12px;color:#3C4E60;">${esc(q.observaciones)}</div>
+    </div>` : '';
+
+  return `
+  <div class="doc doc--${style}" style="--doc-primary:${s.primaryColor};--doc-accent:${s.accentColor};">
+    <div class="stamp"><div class="stamp-inner"><div class="big">${esc((s.businessName||'').slice(0,2).toUpperCase())}</div><div class="small">${L.stamp}</div></div></div>
+    ${head}
+    ${parties}
+    ${q.motivo ? `<div class="doc-notes" style="border-top:none;padding-top:0;margin-top:-10px;"><div class="p-label">Motivo</div><div>${esc(q.motivo)}</div></div>` : ''}
+    <table>
+      <thead><tr>
+        ${hasCode?'<th>Código</th>':''}
+        <th>Descripción</th>
+        ${hasBrand?'<th>Marca</th>':''}
+        ${hasModel?'<th>Modelo</th>':''}
+        <th>Cant.</th>
+        ${hasUnit?'<th>U.M.</th>':''}
+        ${headerCells}<th>Desc.</th><th>Subtotal</th>
+      </tr></thead>
+      <tbody>${itemsRows}</tbody>
+    </table>
+    <div class="doc-totals">
+      <table>
+        <tr><td>Subtotal (sin IGV)</td><td>${fmtMoney(q.subtotal, q.currency)}</td></tr>
+        ${q.globalDisc?`<tr><td>Descuento global (${q.globalDisc}%)</td><td>-${fmtMoney(q.subtotal*(q.globalDisc/100), q.currency)}</td></tr>`:''}
+        <tr><td>IGV / Impuesto (${q.taxPct}%)</td><td>${fmtMoney(q.tax, q.currency)}</td></tr>
+        <tr class="grand"><td>Total (con IGV)</td><td>${fmtMoney(q.total, q.currency)}</td></tr>
+      </table>
+    </div>
+    ${amountWordsRow}
+    ${installmentsBlock}
+    ${observationsBlock}
+    ${manualObsBlock}
+    <div class="doc-notes">
+      <div class="p-label">Términos y condiciones</div>
+      <div>${esc(q.notes || s.terms)}</div>
+      <div style="margin-top:10px;">${esc(s.footerText)}</div>
+    </div>
+    ${bankBlock}
+  </div>`;
+}
+
+function showDocPreviewModal(q, docType){
+  const modal = document.getElementById('doc-preview-modal');
+  const body = document.getElementById('doc-preview-body');
+  const title = document.getElementById('doc-preview-title');
+  const labelMap = {cotizacion:'Cotización', factura:'Factura', boleta:'Boleta', notacredito:'Nota de Crédito', notadebito:'Nota de Débito', guia:'Guía de Remisión', ordencompra:'Orden de Compra'};
+  title.textContent = `Vista previa — ${labelMap[docType]||'Documento'} ${q.number||''}`;
+  body.innerHTML = buildDocHTML(q, state.settings, docType);
+  modal.style.display = 'flex';
+
+  const closeModal = ()=>{ modal.style.display = 'none'; };
+  document.getElementById('doc-preview-close').onclick = closeModal;
+  document.querySelector('.doc-preview-backdrop').onclick = closeModal;
+  document.getElementById('doc-preview-print').onclick = ()=>{ renderPrintDoc(q, docType); window.print(); };
+  document.getElementById('doc-preview-pdf').onclick = ()=>{ downloadQuotePDF(q, docType); };
+}
+
+function renderPrintDoc(q, docType){
+  document.getElementById('printArea').innerHTML = buildDocHTML(q, state.settings, docType);
+}
+
+async function downloadQuotePDF(q, docType){
+  const htmlFragment = buildDocHTML(q, state.settings, docType);
+
+  // Native path: when running inside the packaged Electron app, use Chromium's real print
+  // engine via the main process (window.electronPDF, exposed by preload.js). This avoids the
+  // html2canvas/jsPDF screenshot approach entirely — no layout/pagination quirks, and it opens
+  // a native "Save as" dialog so the person can choose exactly where to save.
+  if(window.electronPDF){
+    toast('Generando PDF…');
+    try{
+      const result = await window.electronPDF.savePDF(htmlFragment, `${q.number}.pdf`);
+      if(result && result.success) toast('PDF guardado: ' + result.path);
+      else if(result && result.canceled){ /* user closed the save dialog, nothing to report */ }
+      else toast('No se pudo generar el PDF. Usa "Vista previa / imprimir".');
+    }catch(e){
+      toast('No se pudo generar el PDF. Usa "Vista previa / imprimir".');
+    }
+    return;
+  }
+
+  // Fallback path: only used when this file is opened directly as plain HTML in a browser
+  // (no Electron available), e.g. cotizador.html without the packaged app.
+  if(typeof html2pdf === 'undefined'){
+    toast('No se pudo cargar el generador de PDF. Usa "Vista previa / imprimir" y elige "Guardar como PDF".');
+    return;
+  }
+  const wrapper = document.createElement('div');
+  wrapper.style.position = 'fixed';
+  wrapper.style.left = '0';
+  wrapper.style.top = '0';
+  wrapper.style.width = '900px';
+  wrapper.style.pointerEvents = 'none';
+  wrapper.style.zIndex = '-1';
+  const container = document.createElement('div');
+  container.innerHTML = htmlFragment;
+  wrapper.appendChild(container);
+  document.body.appendChild(wrapper);
+  toast('Generando PDF…');
+  try{
+    if(document.fonts && document.fonts.ready){
+      await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,1500))]);
+    }
+    await html2pdf().set({
+      margin: 0,
+      filename: `${q.number}.pdf`,
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' }
+    }).from(container).save();
+    toast('PDF descargado. Puedes moverlo a tu carpeta de respaldo.');
+  }catch(e){
+    toast('No se pudo generar el PDF automáticamente. Usa "Vista previa / imprimir".');
+  }finally{
+    document.body.removeChild(wrapper);
+  }
+}
+
+/* ---------------- UTIL ---------------- */
+function esc(str){
+  if(str===undefined || str===null) return '';
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escAttr(str){ return esc(str); }
+
+function updateShellBar(){
+  const clock = document.getElementById('shell-clock');
+  const avatar = document.getElementById('shell-avatar');
+  if(clock) clock.textContent = new Date().toLocaleString('es-PE', { dateStyle:'medium', timeStyle:'short' });
+  if(avatar && state.settings){
+    const name = state.settings.businessName || 'Mi Empresa';
+    avatar.textContent = name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  }
+}
+setInterval(updateShellBar, 30000);
+
+/* ---------------- CLOUD SYNC (Firebase: login + Firestore) ---------------- */
+//CLOUD-START
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA01UeTqC_AB-YNlpY5Nu83Ip5GxPsp2mA",
+  authDomain: "jake-erp.firebaseapp.com",
+  projectId: "jake-erp",
+  storageBucket: "jake-erp.firebasestorage.app",
+  messagingSenderId: "740470893651",
+  appId: "1:740470893651:web:228e303eac170c5d812aa6"
+};
+const CLOUD_COLLECTIONS = ['clients','suppliers','products','quotes','invoices','purchaseOrders'];
+const CLOUD_NEWEST_FIRST = ['quotes','invoices','purchaseOrders'];
+// Estas claves personales se quedan SOLO en esta PC (no suben a la nube)
+const SETTINGS_LOCAL_ONLY = ['lookupToken','googleSearchApiKey','googleSearchEngineId'];
+const SETTINGS_COUNTERS = ['nextNumber','poNextNumber','kardexNextNumber'];
+const cloud = { ready:false, db:null, auth:null, user:null, cache:{}, chain:Promise.resolve(), pending:0, failed:false, logoWarned:0, announcedError:false };
+
+function canon(v){
+  if(Array.isArray(v)) return '['+v.map(canon).join(',')+']';
+  if(v && typeof v==='object') return '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
+  return JSON.stringify(v===undefined ? null : v);
+}
+function cloudMapFromArray(arr){
+  const m = new Map();
+  (arr||[]).forEach(it=>{ if(it && it.id) m.set(String(it.id), canon(it)); });
+  return m;
+}
+function cloudKey(suffix){ return 'cotizador:cloud:' + suffix + ':' + (cloud.user ? cloud.user.uid : 'anon'); }
+function cloudSetDirty(flag){ try{ localStorage.setItem(cloudKey('dirty'), flag ? '1' : '0'); }catch(e){} }
+function withTimeout(promise, ms){
+  return Promise.race([promise, new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error('Tiempo de espera agotado'),{code:'timeout'})), ms))]);
+}
+function cloudErrorMessage(e){
+  const code = (e && e.code) || '';
+  if(code.includes('permission-denied')) return 'Sin permiso en Firebase: revisa las reglas de Firestore y que tu usuario sea el autorizado.';
+  if(code.includes('unavailable') || code==='timeout' || code.includes('network')) return 'Sin conexión con la nube. Tus cambios quedan guardados en esta PC y se subirán al reconectar.';
+  return 'Error de sincronización: ' + ((e && e.message) || code || 'desconocido');
+}
+
+function setCloudStatus(kind, detail){
+  const el = document.getElementById('cloud-status');
+  const map = {
+    ok:['☁ Sincronizado','cloud-ok'],
+    syncing:['☁ Sincronizando…','cloud-warn'],
+    offline:['⚠ Sin conexión: cambios pendientes','cloud-err'],
+    error:['⚠ Error de sincronización','cloud-err'],
+    local:['Solo en esta PC','cloud-warn']
+  };
+  const m = map[kind] || map.local;
+  if(el){ el.textContent = m[0]; el.className = 'cloud-status ' + m[1]; el.title = detail || ''; }
+  const logged = !!cloud.user;
+  const u = document.getElementById('cloud-user'), s = document.getElementById('cloud-sync-btn'), o = document.getElementById('cloud-logout');
+  if(u){ u.textContent = logged ? (cloud.user.email||'') : ''; }
+  if(s) s.style.display = logged ? '' : 'none';
+  if(o) o.style.display = logged ? '' : 'none';
+}
+
+function showAuthOverlay(mode, msg){
+  const ov = document.getElementById('auth-overlay');
+  if(!ov) return;
+  if(mode === 'hidden'){ ov.style.display = 'none'; return; }
+  ov.style.display = 'flex';
+  const login = document.getElementById('auth-login-view'), sync = document.getElementById('auth-sync-view');
+  if(login) login.style.display = (mode==='login') ? 'block' : 'none';
+  if(sync) sync.style.display = (mode==='syncing') ? 'block' : 'none';
+  const m = document.getElementById('auth-sync-msg'); if(m && msg) m.textContent = msg;
+}
+
+/* ---- Subida (push) ---- */
+function cloudPush(key, value){
+  if(!cloud.user) return;                         // sin sesión en la nube: solo guardado local
+  if(!cloud.ready){ cloudSetDirty(true); return; } // sesión sin conexión inicial: se subirá luego
+  cloudSetDirty(true);
+  cloud.pending++;
+  setCloudStatus('syncing');
+  cloud.chain = cloud.chain
+    .then(()=>cloudPushNow(key, value))
+    .then(()=>{
+      cloud.pending--;
+      if(cloud.pending===0 && !cloud.failed){ cloudSetDirty(false); setCloudStatus('ok'); }
+    })
+    .catch(err=>{
+      cloud.pending--; cloud.failed = true;
+      console.error('Cloud push error', err);
+      setCloudStatus('error', cloudErrorMessage(err));
+      if(!cloud.announcedError){ cloud.announcedError = true; toast(cloudErrorMessage(err)); }
+    });
+}
+async function cloudPushNow(key, value){
+  const data = JSON.parse(value);
+  if(key === 'settings') return cloudPushSettings(data);
+  if(CLOUD_COLLECTIONS.includes(key)) return cloudPushCollection(key, data);
+}
+async function cloudPushCollection(name, arr){
+  const prev = cloud.cache[name] || new Map();
+  const next = new Map();
+  const writes = [];
+  (arr||[]).forEach(item=>{
+    if(!item || !item.id) return;
+    const plain = JSON.parse(JSON.stringify(item));
+    const c = canon(plain);
+    next.set(String(item.id), c);
+    if(prev.get(String(item.id)) !== c) writes.push({op:'set', id:String(item.id), data:plain});
+  });
+  prev.forEach((_,id)=>{ if(!next.has(id)) writes.push({op:'delete', id}); });
+  for(let i=0;i<writes.length;i+=400){
+    const batch = cloud.db.batch();
+    writes.slice(i,i+400).forEach(w=>{
+      const ref = cloud.db.collection(name).doc(w.id);
+      if(w.op==='set') batch.set(ref, w.data); else batch.delete(ref);
+    });
+    await batch.commit();
+  }
+  cloud.cache[name] = next;
+}
+async function cloudPushSettings(obj){
+  const main = JSON.parse(JSON.stringify(obj || {}));
+  const logo = main.logo || '';
+  delete main.logo;
+  SETTINGS_LOCAL_ONLY.forEach(k=>delete main[k]);
+  const mainC = canon(main);
+  if(mainC !== cloud.cache.settingsMain){
+    await cloud.db.collection('settings').doc('main').set(main);
+    cloud.cache.settingsMain = mainC;
+  }
+  if(logo !== cloud.cache.settingsLogo){
+    if(logo.length > 900000){
+      if(cloud.logoWarned !== logo.length){ cloud.logoWarned = logo.length; toast('El logo pesa demasiado para la nube (máx. ~900 KB). Usa una imagen más liviana; mientras tanto queda solo en esta PC.'); }
+    } else {
+      await cloud.db.collection('settings').doc('logo').set({data: logo});
+      cloud.cache.settingsLogo = logo;
+    }
+  }
+}
+
+/* ---- Bajada (pull) y reconciliación ---- */
+async function cloudPullAll(){
+  const out = {};
+  for(const name of CLOUD_COLLECTIONS){
+    const snap = await cloud.db.collection(name).get();
+    out[name] = snap.docs.map(d=>({ ...d.data(), id: d.id }));
+  }
+  const mainSnap = await cloud.db.collection('settings').doc('main').get();
+  const logoSnap = await cloud.db.collection('settings').doc('logo').get();
+  out.settings = mainSnap.exists ? { ...mainSnap.data(), logo: (logoSnap.exists ? (logoSnap.data().data||'') : '') } : null;
+  return out;
+}
+function cloudUnionById(remoteArr, localArr, mode){
+  const m = new Map();
+  const first = mode==='localWins' ? remoteArr : localArr;
+  const second = mode==='localWins' ? localArr : remoteArr;
+  (first||[]).forEach(it=>{ if(it && it.id) m.set(String(it.id), it); });
+  (second||[]).forEach(it=>{ if(it && it.id) m.set(String(it.id), it); });
+  return Array.from(m.values());
+}
+function cloudSortForApp(name, arr){
+  const newestFirst = CLOUD_NEWEST_FIRST.includes(name);
+  return arr.slice().sort((a,b)=>{
+    const x = String(a.id), y = String(b.id);
+    if(x===y) return 0;
+    return newestFirst ? (x<y ? 1 : -1) : (x<y ? -1 : 1);
+  });
+}
+function cloudMergeSettings(local, remote, mode){
+  if(!remote) return local;
+  const base = mode==='localWins' ? { ...remote, ...local } : { ...local, ...remote };
+  SETTINGS_LOCAL_ONLY.forEach(k=>{ if(local[k] !== undefined) base[k] = local[k]; });
+  SETTINGS_COUNTERS.forEach(k=>{ base[k] = Math.max(Number(local[k])||0, Number(remote[k])||0) || 1; });
+  base.logo = (mode==='cloud') ? (remote.logo||'') : (local.logo || remote.logo || '');
+  return { ...DEFAULT_SETTINGS, ...base };
+}
+function cloudStateSignature(){
+  return canon([CLOUD_COLLECTIONS.map(n=>state[n]), state.settings]);
+}
+function cloudLocalWrite(key, value){ try{ localStorage.setItem(LOCAL_PREFIX+key, JSON.stringify(value)); }catch(e){} }
+
+async function cloudReconcile(){
+  setCloudStatus('syncing');
+  const remote = await withTimeout(cloudPullAll(), 25000);
+  const first = !localStorage.getItem(cloudKey('init'));
+  const dirty = localStorage.getItem(cloudKey('dirty')) === '1';
+  const baseMode = first ? 'remoteWins' : (dirty ? 'localWins' : 'cloud');
+  const before = cloudStateSignature();
+
+  for(const name of CLOUD_COLLECTIONS){
+    const remoteArr = remote[name] || [];
+    cloud.cache[name] = cloudMapFromArray(remoteArr);
+    let mode = baseMode;
+    // Protección: si la nube aparece vacía pero aquí hay datos, NO se borran los datos locales: se suben.
+    if(mode==='cloud' && remoteArr.length===0 && (state[name]||[]).length>0) mode = 'remoteWins';
+    const merged = mode==='cloud' ? remoteArr : cloudUnionById(remoteArr, state[name], mode);
+    state[name] = cloudSortForApp(name, merged);
+  }
+  const remoteSettings = remote.settings;
+  if(remoteSettings){
+    const m = JSON.parse(JSON.stringify(remoteSettings)); delete m.logo;
+    SETTINGS_LOCAL_ONLY.forEach(k=>delete m[k]);
+    cloud.cache.settingsMain = canon(m);
+    cloud.cache.settingsLogo = remoteSettings.logo || '';
+  } else { cloud.cache.settingsMain = undefined; cloud.cache.settingsLogo = undefined; }
+  const settingsMode = first ? 'remoteWins' : (dirty ? 'localWins' : 'cloud');
+  state.settings = cloudMergeSettings(state.settings, remoteSettings, settingsMode);
+
+  CLOUD_COLLECTIONS.forEach(n=>cloudLocalWrite(n, state[n]));
+  cloudLocalWrite('settings', state.settings);
+
+  for(const name of CLOUD_COLLECTIONS) await cloudPushCollection(name, state[name]);
+  await cloudPushSettings(state.settings);
+
+  try{ localStorage.setItem(cloudKey('init'), '1'); }catch(e){}
+  cloudSetDirty(false);
+  cloud.failed = false; cloud.announcedError = false; cloud.ready = true;
+  if(cloudStateSignature() !== before) render();
+  setCloudStatus('ok');
+}
+
+function cloudSyncNow(){
+  if(!cloud.user){ toast('Inicia sesión para sincronizar.'); return; }
+  cloud.chain = cloud.chain
+    .then(()=>cloudReconcile())
+    .then(()=>toast('Sincronizado con la nube'))
+    .catch(err=>{ console.error(err); setCloudStatus('offline', cloudErrorMessage(err)); toast(cloudErrorMessage(err)); });
+}
+
+async function onCloudSignedIn(){
+  showAuthOverlay('syncing', 'Sincronizando tus datos…');
+  setCloudStatus('syncing');
+  try{
+    await cloudReconcile();
+  }catch(err){
+    console.error(err);
+    cloud.ready = false;
+    setCloudStatus('offline', cloudErrorMessage(err));
+    toast(cloudErrorMessage(err));
+  }
+  showAuthOverlay('hidden');
+}
+
+/* ---- Login ---- */
+function authMessage(e){
+  const code = (e && e.code) || '';
+  if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(code)) return 'Correo o contraseña incorrectos.';
+  if(code==='auth/too-many-requests') return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+  if(code==='auth/network-request-failed') return 'Sin conexión a internet. El primer inicio de sesión requiere conexión.';
+  if(code==='auth/user-disabled') return 'Esta cuenta está deshabilitada.';
+  return 'No se pudo iniciar sesión (' + (code || (e && e.message) || 'error') + ').';
+}
+function authError(msg){ const el = document.getElementById('auth-error'); if(el) el.textContent = msg || ''; }
+async function authSubmit(){
+  const email = (document.getElementById('auth-email').value || '').trim();
+  const pass = document.getElementById('auth-password').value || '';
+  if(!email || !pass){ authError('Escribe tu correo y tu contraseña.'); return; }
+  const btn = document.getElementById('auth-submit');
+  btn.disabled = true; authError('');
+  try{
+    await cloud.auth.signInWithEmailAndPassword(email, pass);
+    document.getElementById('auth-password').value = '';
+  }catch(e){ authError(authMessage(e)); }
+  finally{ btn.disabled = false; }
+}
+async function authReset(){
+  const email = (document.getElementById('auth-email').value || '').trim();
+  if(!email){ authError('Escribe tu correo arriba y vuelve a pulsar "¿Olvidaste tu contraseña?".'); return; }
+  try{ await cloud.auth.sendPasswordResetEmail(email); }catch(e){ /* no revelar si el correo existe */ }
+  authError('Si el correo está registrado, recibirás un enlace para restablecerla.');
+}
+function cloudLogout(){
+  const dirty = localStorage.getItem(cloudKey('dirty')) === '1' || cloud.pending > 0;
+  if(dirty && !confirm('Hay cambios que aún no se subieron a la nube. Si cierras sesión ahora seguirán guardados en esta PC y se subirán la próxima vez que entres. ¿Cerrar sesión?')) return;
+  if(!dirty && !confirm('¿Cerrar sesión?')) return;
+  cloud.auth.signOut();
+}
+
+function cloudLocalMode(reason){
+  cloud.user = null; cloud.ready = false;
+  showAuthOverlay('hidden');
+  setCloudStatus('local', reason);
+}
+function initCloud(){
+  const pass = document.getElementById('auth-password');
+  if(typeof firebase === 'undefined'){ cloudLocalMode('No se cargó Firebase: la app funciona solo con los datos de esta PC.'); return; }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    cloud.auth = firebase.auth();
+    cloud.db = firebase.firestore();
+    cloud.db.settings({ ignoreUndefinedProperties: true });
+  }catch(e){
+    console.error(e);
+    cloudLocalMode('No se pudo iniciar Firebase: la app funciona solo con los datos de esta PC.');
+    return;
+  }
+  document.getElementById('auth-submit').addEventListener('click', authSubmit);
+  pass.addEventListener('keydown', e=>{ if(e.key==='Enter') authSubmit(); });
+  document.getElementById('auth-email').addEventListener('keydown', e=>{ if(e.key==='Enter') pass.focus(); });
+  document.getElementById('auth-reset').addEventListener('click', e=>{ e.preventDefault(); authReset(); });
+  document.getElementById('cloud-sync-btn').addEventListener('click', cloudSyncNow);
+  document.getElementById('cloud-logout').addEventListener('click', cloudLogout);
+  window.addEventListener('online', ()=>{ if(cloud.user && !cloud.ready) cloudSyncNow(); });
+  cloud.auth.onAuthStateChanged(user=>{
+    if(user){ cloud.user = user; onCloudSignedIn(); }
+    else { cloud.user = null; cloud.ready = false; cloud.cache = {}; setCloudStatus('local'); showAuthOverlay('login'); }
+  });
+}
+//CLOUD-END
+
+/* ---------------- INIT ---------------- */
+loadState();
+</script>
+</body>
+</html>
