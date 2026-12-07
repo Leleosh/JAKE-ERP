@@ -420,7 +420,7 @@ async function lookupDocument(docNumber){
     : `https://api.decolecta.com/v1/reniec/dni?numero=${encodeURIComponent(num)}`;
 
   // ⚠️ PEGA AQUÍ TU ENLACE DE GOOGLE (termina en /exec)
-  const PROXY_URL = "sk_22759.opXNgRCAl0hXuc1Sv3k8k8oi6q1vIp9B";
+  const PROXY_URL = "https://script.google.com/macros/s/AKfycbwaPwLMuMX_OPBnprdOXhx_mPUqqINDtdU6XNgL8B4cYWVet73tzUhFk4XhCT9FM_VCKg/exec";
 
   try{
     toast('Consultando ' + (isRuc?'RUC':'DNI') + '…');
