@@ -1401,8 +1401,18 @@ let draftClientId = null;
 let editingQuoteId = null;
 let loadedEditingQuoteId = null;
 let duplicateFromQuoteId = null;
-const PAYMENT_CONDITIONS = ['Contado','Crédito a 7 días','Crédito a 15 días','Crédito a 30 días','Crédito a 45 días','Crédito a 60 días'];
-
+const PAYMENT_CONDITIONS = [
+  'Contado',
+  'Adelanto 50% - Saldo al término',
+  'Adelanto 50% - Saldo a 15 días',
+  'Adelanto 50% - Saldo a 30 días',
+  'Crédito a 7 días',
+  'Crédito a 15 días',
+  'Crédito a 30 días',
+  'Crédito a 45 días',
+  'Crédito a 60 días',
+  'Otro (escribir personalizado)' // <-- NUEVA OPCIÓN
+];
 function renderNewQuote(main){
   const s = state.settings;
   const editingQuote = editingQuoteId ? state.quotes.find(x=>x.id===editingQuoteId) : null;
