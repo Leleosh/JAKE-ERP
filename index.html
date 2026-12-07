@@ -419,47 +419,48 @@ async function lookupDocument(docNumber){
     ? `https://api.decolecta.com/v1/sunat/ruc?numero=${encodeURIComponent(num)}`
     : `https://api.decolecta.com/v1/reniec/dni?numero=${encodeURIComponent(num)}`;
 
-  // ⚠️ PEGA AQUÍ TU ENLACE DE GOOGLE ENTRE LAS COMILLAS
-  const PROXY_URL = "https://script.google.com/macros/s/AKfycbwaPwLMuMX_OPBnprdOXhx_mPUqqINDtdU6XNgL8B4cYWVet73tzUhFk4XhCT9FM_VCKg/exec";
+  // ⚠️ PEGA AQUÍ TU ENLACE DE GOOGLE (termina en /exec)
+  const PROXY_URL = "PEGA_AQUI_TU_URL_DE_GOOGLE";
 
   try{
     toast('Consultando ' + (isRuc?'RUC':'DNI') + '…');
     
-    // Llamamos a tu puente de Google pasándole la URL y tu token
     const proxyCall = `${PROXY_URL}?url=${encodeURIComponent(apiUrl)}&token=${encodeURIComponent(token)}`;
     const res = await fetch(proxyCall);
     
-    if(!res.ok){ toast('No se encontró información para ese número (o el token no es válido)'); return null; }
+    if(!res.ok){ toast('No se encontró información. Revisa tu token.'); return null; }
     const data = await res.json();
     
-        if(isRuc){
-      // Si la API devuelve la data dentro de otro objeto (ej. data.data)
-      const info = data.data || data; 
-      
-      // Buscamos el nombre en múltiples opciones
+    // ESTA ES LA MAGIA: Si los datos vienen envueltos en "data", los abrimos
+    const info = data.data || data;
+
+    if(isRuc){
       const name = info.razon_social || info.nombre_o_razon_social || info.razonSocial || info.nombre || '';
       const address = info.direccion || info.domicilio_fiscal || info.direccion_completa || '';
       
       if(!name){ 
-        // Si aún así no lo encuentra, te muestra qué está llegando realmente
-        console.log("Lo que llegó de la API:", data); 
-        toast('Llegaron los datos, pero no encuentro el nombre. Revisa la consola (F12).'); 
+        // Si falla, mostramos una alerta con lo que realmente llegó para saber qué pasa
+        alert("Llegaron los datos, pero el nombre no está. Esto es lo que devolvió la API:\n\n" + JSON.stringify(data, null, 2)); 
         return null; 
       }
-      if(!name){ toast('La respuesta no trajo razón social; revisa el número'); return null; }
       toast('Datos encontrados');
       return { name, address };
     } else {
-      const name = data.nombre_completo || data.full_name
-        || [data.nombres, data.apellido_paterno, data.apellido_materno].filter(Boolean).join(' ')
-        || [data.first_name, data.first_last_name, data.second_last_name].filter(Boolean).join(' ');
-      if(!name){ toast('La respuesta no trajo nombre; revisa el número'); return null; }
+      const name = info.nombre_completo || info.full_name
+        || [info.nombres, info.apellido_paterno, info.apellido_materno].filter(Boolean).join(' ')
+        || [info.first_name, info.first_last_name, info.second_last_name].filter(Boolean).join(' ')
+        || info.nombre || info.name || '';
+        
+      if(!name){ 
+        alert("Llegaron los datos, pero el nombre no está. Esto es lo que devolvió la API:\n\n" + JSON.stringify(data, null, 2)); 
+        return null; 
+      }
       toast('Datos encontrados');
       return { name, address: '' };
     }
   }catch(e){
     console.error(e);
-    toast('Error de conexión con el buscador. Revisa que el enlace de Google esté bien pegado.');
+    toast('Error de conexión. Revisa que el enlace de Google esté bien pegado.');
     return null;
   }
 }
