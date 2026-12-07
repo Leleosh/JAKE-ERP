@@ -432,9 +432,20 @@ async function lookupDocument(docNumber){
     if(!res.ok){ toast('No se encontró información para ese número (o el token no es válido)'); return null; }
     const data = await res.json();
     
-    if(isRuc){
-      const name = data.razon_social || data.nombre_o_razon_social || data.razonSocial || '';
-      const address = data.direccion || data.domicilio_fiscal || '';
+        if(isRuc){
+      // Si la API devuelve la data dentro de otro objeto (ej. data.data)
+      const info = data.data || data; 
+      
+      // Buscamos el nombre en múltiples opciones
+      const name = info.razon_social || info.nombre_o_razon_social || info.razonSocial || info.nombre || '';
+      const address = info.direccion || info.domicilio_fiscal || info.direccion_completa || '';
+      
+      if(!name){ 
+        // Si aún así no lo encuentra, te muestra qué está llegando realmente
+        console.log("Lo que llegó de la API:", data); 
+        toast('Llegaron los datos, pero no encuentro el nombre. Revisa la consola (F12).'); 
+        return null; 
+      }
       if(!name){ toast('La respuesta no trajo razón social; revisa el número'); return null; }
       toast('Datos encontrados');
       return { name, address };
