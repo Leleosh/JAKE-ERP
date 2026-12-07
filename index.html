@@ -410,17 +410,28 @@ async function lookupDocument(docNumber){
   const token = (state.settings.lookupToken||'').trim();
   if(!num){ toast('Escribe un RUC o DNI primero'); return null; }
   if(!token){ toast('Configura tu token de consulta en "Personalizar plantilla" para usar el autocompletado'); return null; }
+  
   const isRuc = num.length === 11;
   const isDni = num.length === 8;
   if(!isRuc && !isDni){ toast('El RUC debe tener 11 dígitos y el DNI 8'); return null; }
-  const url = isRuc
+
+  const apiUrl = isRuc
     ? `https://api.decolecta.com/v1/sunat/ruc?numero=${encodeURIComponent(num)}`
     : `https://api.decolecta.com/v1/reniec/dni?numero=${encodeURIComponent(num)}`;
+
+  // ⚠️ PEGA AQUÍ TU ENLACE DE GOOGLE ENTRE LAS COMILLAS
+  const PROXY_URL = "https://script.google.com/macros/s/AKfycbwaPwLMuMX_OPBnprdOXhx_mPUqqINDtdU6XNgL8B4cYWVet73tzUhFk4XhCT9FM_VCKg/exec";
+
   try{
     toast('Consultando ' + (isRuc?'RUC':'DNI') + '…');
-    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+    
+    // Llamamos a tu puente de Google pasándole la URL y tu token
+    const proxyCall = `${PROXY_URL}?url=${encodeURIComponent(apiUrl)}&token=${encodeURIComponent(token)}`;
+    const res = await fetch(proxyCall);
+    
     if(!res.ok){ toast('No se encontró información para ese número (o el token no es válido)'); return null; }
     const data = await res.json();
+    
     if(isRuc){
       const name = data.razon_social || data.nombre_o_razon_social || data.razonSocial || '';
       const address = data.direccion || data.domicilio_fiscal || '';
@@ -436,11 +447,11 @@ async function lookupDocument(docNumber){
       return { name, address: '' };
     }
   }catch(e){
-    toast('Bloqueado por el navegador (CORS). Usa el botón "Buscar en línea" para consultarlo manualmente.');
+    console.error(e);
+    toast('Error de conexión con el buscador. Revisa que el enlace de Google esté bien pegado.');
     return null;
   }
 }
-
 function openManualLookup(docNumber){
   const num = (docNumber||'').trim();
   const isRuc = num.length === 11;
